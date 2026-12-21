@@ -141,6 +141,16 @@ set +e
 yes y | bash bt_install_panel.sh ed8484bec
 rc=$?
 rm -f bt_install_panel.sh
+# 宝塔安装器会启用 ufw/firewalld，但只按 sshd_config 主文件里的 Port 放行（找不到时只放行 22），
+# 自定义端口写在 sshd_config.d 时会把 SSH 锁死。这里按 sshd 实际生效端口补放行（已建立的连接不受防火墙启用影响）。
+SSH_PORTS=$(sshd -T 2>/dev/null | awk '/^port /{print $2}' | sort -un)
+[ -n "$SSH_PORTS" ] || SSH_PORTS=$(ss -ltnpH 2>/dev/null | awk '/sshd/{n=split($4,a,":"); print a[n]}' | sort -un)
+for p in $SSH_PORTS; do
+  if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then ufw allow "$p/tcp" >/dev/null && echo "ufw 已放行 SSH 端口 $p"; fi
+  if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then firewall-cmd --quiet --permanent --add-port="$p/tcp"; firewall-cmd --quiet --add-port="$p/tcp" && echo "firewalld 已放行 SSH 端口 $p"; fi
+done
+# 宝塔安装日志含面板地址/账号/初始密码，收紧为仅 root 可读
+[ -f /tmp/btpanel-install.log ] && chmod 600 /tmp/btpanel-install.log
 exit $rc
 `,
     postcheck: `
@@ -149,6 +159,9 @@ for i in $(seq 1 10); do
   if pgrep -f 'BT-Panel' >/dev/null; then
     port=$(cat /www/server/panel/data/port.pl 2>/dev/null)
     echo "宝塔面板运行中（端口 \${port:-未知}）"
+    if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then
+      for p in $(sshd -T 2>/dev/null | awk '/^port /{print $2}'); do ufw status | grep -Eq "^$p(/tcp)?[[:space:]]+ALLOW" && echo "ufw 已放行 SSH 端口 $p" || { echo "警告：ufw 未放行 SSH 端口 $p，新连接将被拒绝"; exit 1; }; done
+    fi
     echo "面板地址、账号与初始密码请登录服务器执行 bt default 查看（本系统不读取、不保存）；请同时在云厂商安全组放行该端口"
     exit 0
   fi
