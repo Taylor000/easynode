@@ -2,21 +2,18 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import Login from '@views/login/index.vue'
 import Container from '@views/index.vue'
-import Server from '@views/server/index.vue'
 import Terminal from '@views/terminal/index.vue'
 import Credentials from '@views/credentials/index.vue'
 import File from '@views/file/index.vue'
-import Scripts from '@views/scripts/index.vue'
 import Setting from '@views/setting/index.vue'
 import OpsDashboard from '@views/ops/dashboard.vue'
 import OpsActions from '@views/ops/actions.vue'
 import OpsTasks from '@views/ops/tasks.vue'
-import OpsServers from '@views/ops/servers.vue'
+import OpsServersHub from '@views/ops/servers-hub.vue'
 import OpsKomari from '@views/ops/komari.vue'
 import OpsInit from '@views/ops/init.vue'
-import OpsTemplates from '@views/ops/templates.vue'
+import OpsScriptsHub from '@views/ops/scripts-hub.vue'
 import OpsAudit from '@views/ops/audit.vue'
-import OpsSettings from '@views/ops/settings.vue'
 import ChangePassword from '@views/ops/change-password.vue'
 
 
@@ -28,20 +25,21 @@ const routes = [
     component: Container,
     children: [
       { path: '/dashboard', component: OpsDashboard },
-      { path: '/ops-servers', component: OpsServers },
+      { path: '/ops-servers', component: OpsServersHub },
       { path: '/actions', component: OpsActions },
       { path: '/tasks', component: OpsTasks },
       { path: '/init', component: OpsInit },
       { path: '/komari', component: OpsKomari },
-      { path: '/templates', component: OpsTemplates },
+      { path: '/templates', component: OpsScriptsHub },
       { path: '/audit', component: OpsAudit },
-      { path: '/ops-settings', component: OpsSettings },
-      { path: '/server', component: Server },
       { path: '/terminal', component: Terminal },
       { path: '/credentials', component: Credentials },
       { path: '/file', component: File },
-      { path: '/scripts', component: Scripts },
       { path: '/setting', component: Setting },
+      // 已合并页面的旧地址
+      { path: '/server', redirect: to => ({ path: '/ops-servers', query: { ...to.query, tab: 'config' } }) },
+      { path: '/scripts', redirect: to => ({ path: '/templates', query: { ...to.query, tab: 'scripts' } }) },
+      { path: '/ops-settings', redirect: { path: '/setting', query: { tabKey: 'ops' } } },
       { path: '', redirect: 'dashboard' },
     ]
   },

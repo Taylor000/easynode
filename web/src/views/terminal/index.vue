@@ -217,7 +217,7 @@ const handleUpdateList = async ({ host }) => {
 }
 
 const handleToServer = () => {
-  router.push({ path: '/server' })
+  router.push({ path: '/ops-servers', query: { tab: 'config' } })
 }
 
 onActivated(async () => {

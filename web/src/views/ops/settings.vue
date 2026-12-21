@@ -1,8 +1,6 @@
 <template>
   <div class="ops_page">
-    <PageHeader crumb="系统" title="运维设置" desc="阈值与超时、会话安全、备份。修改需再次验证密码。">
-        <el-button @click="$router.push('/setting?tabKey=ip-access')">访问白名单</el-button>
-        <el-button @click="$router.push('/setting?tabKey=user')">两步验证</el-button>
+    <PageHeader title="运维参数与备份" desc="阈值与超时、会话安全、数据备份。修改需再次验证密码。">
         <el-button type="primary" @click="save">保存（需再次验证）</el-button>
     </PageHeader>
     <el-row :gutter="12">

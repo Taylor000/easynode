@@ -1,8 +1,8 @@
 <template>
   <div class="ops_page">
-    <PageHeader crumb="服务器" title="服务器总览" desc="所有纳管服务器的就绪状态、监控与操作入口。点击行查看详情。">
+    <PageHeader title="服务器总览" desc="所有纳管服务器的就绪状态、监控与操作入口。点击行查看详情。">
       <el-input v-model="kw" placeholder="搜索名称 / IP / 标签" clearable style="width: 220px" />
-      <el-button type="primary" @click="$router.push('/server')">添加服务器</el-button>
+      <el-button type="primary" @click="$router.push('/ops-servers?tab=config')">添加服务器</el-button>
       <el-button type="primary" plain :disabled="!list.length" @click="openBatch">批量配置 SSH{{ selected.length ? `（已选 ${ selected.length }）` : '' }}</el-button>
       <el-button :disabled="!trustTargets.length" @click="openTrust">批量确认指纹{{ trustTargets.length ? `（${ trustTargets.length }）` : '' }}</el-button>
       <el-button :loading="loading" @click="load">刷新</el-button>
@@ -15,7 +15,7 @@
     </div>
 
     <el-empty v-if="!list.length && !loading" description="还没有服务器">
-      <el-button type="primary" @click="$router.push('/server')">手动添加</el-button>
+      <el-button type="primary" @click="$router.push('/ops-servers?tab=config')">手动添加</el-button>
       <el-button @click="$router.push('/komari')">从 Komari 导入</el-button>
     </el-empty>
 
@@ -80,7 +80,7 @@
           <el-button type="primary" :disabled="!readiness(cur).ok" @click="$router.push({ path: '/actions', query: { hostId: cur.id } })">快捷操作</el-button>
           <el-button :disabled="!readiness(cur).ok" @click="$router.push({ path: '/terminal', query: { hostIds: cur.id } })">打开终端</el-button>
           <el-button :disabled="!readiness(cur).ok" @click="$router.push({ path: '/init', query: { hostId: cur.id } })">初始化向导</el-button>
-          <el-button @click="$router.push('/server')">编辑 SSH 信息</el-button>
+          <el-button @click="$router.push('/ops-servers?tab=config')">编辑 SSH 信息</el-button>
         </div>
 
         <el-card shadow="never" class="section">
@@ -324,7 +324,7 @@ function steps(s) {
 }
 function doNext(row) {
   const k = readiness(row).key
-  if (k === 'cred') router.push('/server')
+  if (k === 'cred') router.push('/ops-servers?tab=config')
   else if (k === 'hk') openHostKey(row)
   else sshTest(row)
 }

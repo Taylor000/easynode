@@ -88,7 +88,7 @@ const todos = computed(() => {
     level: a.level, text: a.text,
     action: /两步验证/.test(a.text) ? { label: '去启用', go: () => router.push('/setting?tabKey=user') }
       : /Komari/.test(a.text) ? { label: '查看', go: () => router.push('/komari') }
-        : /备份/.test(a.text) ? { label: '去备份', go: () => router.push('/ops-settings') }
+        : /备份/.test(a.text) ? { label: '去备份', go: () => router.push('/setting?tabKey=ops') }
           : /未知|超时/.test(a.text) ? { label: '查看任务', go: () => router.push('/tasks') } : null
   }))
   const un = d.value.komari?.unimported || []
@@ -103,14 +103,14 @@ const todos = computed(() => {
   }
   for (const s of servers.value) {
     if (s.hostKey?.status === 'mismatch') out.unshift({ level: 'error', text: `${ s.name}：SSH 主机指纹已变化，所有操作已阻断`, action: { label: '核对', go: () => router.push('/ops-servers') } })
-    else if (!s.sshConfigured) out.push({ level: 'warning', text: `${ s.name }：尚未配置 SSH 凭据`, action: { label: '去配置', go: () => router.push('/server') } })
+    else if (!s.sshConfigured) out.push({ level: 'warning', text: `${ s.name }：尚未配置 SSH 凭据`, action: { label: '去配置', go: () => router.push('/ops-servers?tab=config') } })
     else if (s.hostKey?.status !== 'trusted') out.push({ level: 'warning', text: `${ s.name }：主机指纹待确认`, action: { label: '去确认', go: () => router.push('/ops-servers') } })
     else if (s.komari?.removed) out.push({ level: 'warning', text: `${ s.name }：绑定的 Komari 节点已被删除`, action: { label: '查看', go: () => router.push('/ops-servers') } })
   }
   return out.slice(0, 12)
 })
 const entries = [
-  { icon: '＋', label: '添加服务器', desc: '填写 SSH 地址与凭据', to: '/server' },
+  { icon: '＋', label: '添加服务器', desc: '填写 SSH 地址与凭据', to: '/ops-servers?tab=config' },
   { icon: '⇩', label: '从 Komari 导入', desc: '按监控节点批量建档', to: '/komari' },
   { icon: '✦', label: '初始化新服务器', desc: 'Docker / 宝塔 / Agent', to: '/init' },
   { icon: '⚡', label: '快捷操作', desc: '执行模板化运维动作', to: '/actions' }

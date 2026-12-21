@@ -60,8 +60,7 @@ const route = useRoute()
 const groups = [
   { key: 'g-dashboard', single: { name: '仪表盘', icon: markRaw(Odometer), index: '/dashboard' } },
   { key: 'g-server', name: '服务器', icon: markRaw(Platform), items: [
-    { name: '服务器总览', index: '/ops-servers' },
-    { name: 'SSH 连接配置', index: '/server' },
+    { name: '服务器列表', index: '/ops-servers' },
     { name: '凭据管理', index: '/credentials' },
     { name: '远程终端', index: '/terminal' },
     { name: '文件传输', index: '/file' }
@@ -70,14 +69,12 @@ const groups = [
     { name: '快捷操作', index: '/actions' },
     { name: '初始化向导', index: '/init' },
     { name: '任务中心', index: '/tasks' },
-    { name: '脚本库', index: '/scripts' }
+    { name: '脚本与模板', index: '/templates' }
   ] },
   { key: 'g-monitor', single: { name: 'Komari 监控', icon: markRaw(DataLine), index: '/komari' } },
   { key: 'g-system', name: '系统', icon: markRaw(Setting), items: [
-    { name: '操作模板', index: '/templates' },
     { name: '审计日志', index: '/audit' },
-    { name: '运维设置', index: '/ops-settings' },
-    { name: '账户与安全', index: '/setting' }
+    { name: '系统设置', index: '/setting' }
   ] }
 ]
 const openeds = groups.filter(g => !g.single).map(g => g.key)

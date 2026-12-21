@@ -1,6 +1,6 @@
 <template>
   <div class="ops_page">
-    <PageHeader crumb="系统" title="操作模板" desc="快捷操作的定义。内置模板随版本更新，只能启停；自定义模板每次保存生成新版本。">
+    <PageHeader title="操作模板" desc="快捷操作的定义。内置模板随版本更新，只能启停；自定义模板每次保存生成新版本。">
       
       <el-button type="primary" @click="edit(null)">新建自定义模板</el-button>
     </PageHeader>

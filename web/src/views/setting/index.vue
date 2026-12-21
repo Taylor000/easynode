@@ -14,7 +14,7 @@
         :lazy="tab.lazy"
       >
         <section class="setting_page" :class="`is_${ tab.layout }`">
-          <header class="setting_page_header">
+          <header v-if="!tab.ownHeader" class="setting_page_header">
             <h1>{{ tab.title }}</h1>
             <p>{{ tab.description }}</p>
           </header>
@@ -36,6 +36,7 @@ import IpAccess from './components/ip-access.vue'
 import User from './components/user.vue'
 import Notify from './components/notify.vue'
 import Proxy from './components/proxy.vue'
+import OpsSettings from '@views/ops/settings.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -88,6 +89,16 @@ const settingTabs = [
     layout: 'wide',
     lazy: false
   },
+  {
+    label: '运维参数与备份',
+    name: 'ops',
+    title: '运维参数与备份',
+    description: '阈值与超时、会话安全、数据备份。修改需再次验证密码。',
+    component: OpsSettings,
+    ownHeader: true, // 页面自带标题与保存按钮
+    layout: 'wide',
+    lazy: true
+  }
 ]
 
 const tabKey = computed({
