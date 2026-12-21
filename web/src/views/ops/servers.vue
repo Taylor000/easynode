@@ -4,6 +4,7 @@
       <el-input v-model="kw" placeholder="搜索名称 / IP / 标签" clearable style="width: 220px" />
       <el-button type="primary" @click="$router.push('/server')">添加服务器</el-button>
       <el-button type="primary" plain :disabled="!list.length" @click="openBatch">批量配置 SSH{{ selected.length ? `（已选 ${ selected.length }）` : '' }}</el-button>
+      <el-button :disabled="!trustTargets.length" @click="openTrust">批量确认指纹{{ trustTargets.length ? `（${ trustTargets.length }）` : '' }}</el-button>
       <el-button :loading="loading" @click="load">刷新</el-button>
     </PageHeader>
 
@@ -165,9 +166,9 @@
     </el-dialog>
 
     <!-- 批量配置 SSH -->
-    <el-dialog v-model="bt.visible" title="批量配置 SSH" width="min(820px, 96vw)" append-to-body :close-on-click-modal="false" @closed="load">
-      <el-steps :active="bt.step" finish-status="success" simple style="margin-bottom: 16px">
-        <el-step title="设置连接参数" />
+    <el-dialog v-model="bt.visible" :title="bt.mode === 'trust' ? '批量确认主机指纹' : '批量配置 SSH'" width="min(820px, 96vw)" append-to-body :close-on-click-modal="false" @closed="load">
+      <el-steps :active="bt.mode === 'trust' ? bt.step - 1 : bt.step" finish-status="success" simple style="margin-bottom: 16px">
+        <el-step v-if="bt.mode !== 'trust'" title="设置连接参数" />
         <el-step title="确认主机指纹" />
         <el-step title="连接测试" />
       </el-steps>
@@ -247,8 +248,8 @@
           <el-table-column label="说明" min-width="260"><template #default="{ row }"><span class="small">{{ row.msg }}</span></template></el-table-column>
         </el-table>
         <el-alert v-if="bt.tests.length && !bt.loading" :type="bt.tests.every(t => t.ok) && !bt.skipped ? 'success' : 'warning'" :closable="false" show-icon style="margin-top: 10px"
-          :title="`共 ${ bt.ids.length } 台：可操作 ${ bt.tests.filter(t => t.ok).length } 台${ bt.tests.some(t => !t.ok) ? `，连接失败 ${ bt.tests.filter(t => !t.ok).length } 台` : '' }${ bt.skipped ? `，指纹未信任 ${ bt.skipped } 台` : '' }`" />
-        <div v-if="bt.tests.length" class="muted small" style="margin-top: 8px">通过 {{ bt.tests.filter(t => t.ok).length }} / {{ bt.tests.length }}{{ bt.skipped ? ` · 跳过 ${ bt.skipped } 台（指纹未信任）` : '' }}</div>
+          :title="`共 ${ bt.ids.length } 台：可操作 ${ bt.tests.filter(t => t.ok).length } 台${ bt.tests.some(t => !t.ok) ? `，连接失败 ${ bt.tests.filter(t => !t.ok).length } 台` : '' }${ bt.skipped ? `，跳过 ${ bt.skipped } 台（指纹未信任或未配置凭据）` : '' }`" />
+        <div v-if="bt.tests.length" class="muted small" style="margin-top: 8px">通过 {{ bt.tests.filter(t => t.ok).length }} / {{ bt.tests.length }}{{ bt.skipped ? ` · 跳过 ${ bt.skipped } 台（指纹未信任或未配置凭据）` : '' }}</div>
       </div>
 
       <template #footer>
@@ -415,7 +416,7 @@ async function unbind(row) {
 const tableRef = ref(null)
 const selected = ref([])
 const creds = ref([])
-const bt = reactive({ visible: false, step: 0, loading: false, scope: 'unconfigured', setPort: false, port: 22, username: 'root', authType: 'password', password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0, applied: null, resultVisible: false })
+const bt = reactive({ visible: false, step: 0, loading: false, scope: 'unconfigured', setPort: false, port: 22, username: 'root', authType: 'password', password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0, applied: null, resultVisible: false, mode: 'config' })
 const batchTargets = computed(() => (bt.scope === 'selected' ? selected.value : bt.scope === 'unconfigured' ? list.value.filter(s => !s.sshConfigured) : list.value))
 const canApply = computed(() => batchTargets.value.length && bt.username.trim() && bt[bt.authType])
 const scanStat = computed(() => ({
@@ -425,8 +426,18 @@ const scanStat = computed(() => ({
   failed: bt.scan.filter(r => r.error).length
 }))
 const nameOf = id => list.value.find(s => s.id === id)?.name || id
+// 需要确认指纹的服务器：已勾选的优先；否则所有已填地址、指纹未信任（且非“已变化”）的服务器
+const trustTargets = computed(() => {
+  const pool = selected.value.length ? selected.value : list.value
+  return pool.filter(s => s.host && s.hostKey?.status !== 'trusted' && s.hostKey?.status !== 'mismatch')
+})
+async function openTrust() {
+  Object.assign(bt, { visible: true, mode: 'trust', step: 1, loading: false, ids: trustTargets.value.map(s => s.id), scan: [], ack: false, tests: [], skipped: 0, applied: null, resultVisible: false })
+  await scanAll()
+}
+
 async function openBatch() {
-  Object.assign(bt, { visible: true, step: 0, loading: false, scope: selected.value.length ? 'selected' : (list.value.some(s => !s.sshConfigured) ? 'unconfigured' : 'all'), password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0, applied: null, resultVisible: false })
+  Object.assign(bt, { visible: true, mode: 'config', step: 0, loading: false, scope: selected.value.length ? 'selected' : (list.value.some(s => !s.sshConfigured) ? 'unconfigured' : 'all'), password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0, applied: null, resultVisible: false })
   try { creds.value = (await $api.getSSHList()).data || [] } catch { creds.value = [] }
 }
 async function applyBatch() {
@@ -463,16 +474,21 @@ async function trustAndTest() {
       const bad = res.filter(r => !r.ok)
       ElMessage({ type: bad.length ? 'warning' : 'success', message: `已信任 ${ res.length - bad.length } 个指纹${ bad.length ? `，${ bad.length } 个失败` : '' }` })
     } finally { bt.loading = false }
+    // 经跳板机的服务器：跳板机刚被信任，重新扫描一次，若出现新指纹留在本步让你确认
+    if (bt.scan.some(r => r.error && r.error.includes('跳板机'))) {
+      await scanAll()
+      if (scanStat.value.pending) return ElMessage.info(`跳板机已信任，又获取到 ${ scanStat.value.pending } 个新指纹，请确认`)
+    }
   }
   await testAll()
 }
 async function testAll() {
   bt.step = 2
   await load()
-  const ready = bt.ids.filter(id => list.value.find(s => s.id === id)?.hostKey?.status === 'trusted')
+  const ready = bt.ids.filter((id) => { const s = list.value.find(x => x.id === id); return s?.hostKey?.status === 'trusted' && s.sshConfigured })
   bt.skipped = bt.ids.length - ready.length
   bt.tests = []
-  if (!ready.length) return ElMessage.warning('没有已信任指纹的服务器，无法测试')
+  if (!ready.length) return ElMessage.warning('没有可测试的服务器（需已信任指纹且已配置凭据）')
   bt.loading = true
   try { bt.tests = (await $api.opsPost('/servers/ssh-test-batch', { hostIds: ready }, { timeout: 600000 })).data } finally { bt.loading = false }
 }
