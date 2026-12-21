@@ -205,9 +205,15 @@ export async function syncNow(actor = 'system') {
           instanceId, n.uuid, JSON.stringify(st), st.time ? Date.parse(st.time) : null, now)
         }
       }
-      // 远端已删除：只标记，不删除本地服务器
-      for (const r of all('SELECT uuid FROM komari_nodes WHERE instance_id = ? AND removed = 0', instanceId)) {
-        if (!seen.has(r.uuid)) run('UPDATE komari_nodes SET removed = 1, updated_at = ? WHERE instance_id = ? AND uuid = ?', now, instanceId, r.uuid)
+      // 远端已删除：只标记，不删除本地服务器；节点重新出现时自动恢复（上面的 upsert 会把 removed 置回 0）
+      // 防误判：Komari 返回空列表而本地原有节点时，视为异常响应，本次不做删除标记
+      const active = all('SELECT uuid FROM komari_nodes WHERE instance_id = ? AND removed = 0', instanceId)
+      if (seen.size === 0 && active.length > 0) {
+        logger.warn(`Komari 返回 0 个节点（本地有 ${ active.length } 个），疑似异常响应，跳过删除标记`)
+      } else {
+        for (const r of active) {
+          if (!seen.has(r.uuid)) run('UPDATE komari_nodes SET removed = 1, updated_at = ? WHERE instance_id = ? AND uuid = ?', now, instanceId, r.uuid)
+        }
       }
       run(`UPDATE server_bindings SET status = CASE WHEN uuid IN (SELECT uuid FROM komari_nodes WHERE instance_id = ? AND removed = 1) THEN 'lost' ELSE 'bound' END
            WHERE instance_id = ?`, instanceId, instanceId)
