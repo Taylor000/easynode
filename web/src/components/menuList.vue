@@ -61,7 +61,6 @@ const groups = [
   { key: 'g-dashboard', single: { name: '仪表盘', icon: markRaw(Odometer), index: '/dashboard' } },
   { key: 'g-server', name: '服务器', icon: markRaw(Platform), items: [
     { name: '服务器列表', index: '/ops-servers' },
-    { name: '凭据管理', index: '/credentials' },
     { name: '远程终端', index: '/terminal' },
     { name: '文件传输', index: '/file' }
   ] },

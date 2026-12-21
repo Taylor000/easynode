@@ -3,7 +3,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Login from '@views/login/index.vue'
 import Container from '@views/index.vue'
 import Terminal from '@views/terminal/index.vue'
-import Credentials from '@views/credentials/index.vue'
 import File from '@views/file/index.vue'
 import Setting from '@views/setting/index.vue'
 import OpsDashboard from '@views/ops/dashboard.vue'
@@ -33,10 +32,10 @@ const routes = [
       { path: '/templates', component: OpsScriptsHub },
       { path: '/audit', component: OpsAudit },
       { path: '/terminal', component: Terminal },
-      { path: '/credentials', component: Credentials },
       { path: '/file', component: File },
       { path: '/setting', component: Setting },
       // 已合并页面的旧地址
+      { path: '/credentials', redirect: to => ({ path: '/ops-servers', query: { ...to.query, tab: 'credentials' } }) },
       { path: '/server', redirect: to => ({ path: '/ops-servers', query: { ...to.query, tab: 'config' } }) },
       { path: '/scripts', redirect: to => ({ path: '/templates', query: { ...to.query, tab: 'scripts' } }) },
       { path: '/ops-settings', redirect: { path: '/setting', query: { tabKey: 'ops' } } },

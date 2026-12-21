@@ -207,7 +207,7 @@
           <el-form-item v-if="bt.authType === 'credential'" label="凭据">
             <el-select v-model="bt.credential" placeholder="选择凭据" style="width: 320px">
               <el-option v-for="c in creds" :key="c.id" :label="c.name" :value="c.id" />
-              <template #empty><div class="muted small" style="padding: 8px">暂无凭据，<el-link type="primary" @click="$router.push('/credentials')">去添加</el-link></div></template>
+              <template #empty><div class="muted small" style="padding: 8px">暂无凭据，<el-link type="primary" @click="$router.push('/ops-servers?tab=credentials')">去添加</el-link></div></template>
             </el-select>
           </el-form-item>
         </el-form>

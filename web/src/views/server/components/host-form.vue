@@ -605,7 +605,7 @@ const toProxy = () => {
 
 const toCredentials = () => {
   visible.value = false
-  $router.push({ path: '/credentials' })
+  $router.push({ path: '/ops-servers', query: { tab: 'credentials' } })
 }
 
 const handleSave = () => {
