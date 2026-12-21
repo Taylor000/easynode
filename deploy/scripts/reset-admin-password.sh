@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 重置 Server Ops Center 管理员密码（忘记密码时使用）。在宿主机以 root 执行：
-#   sudo bash /www/wwwroot/server-ops/scripts/reset-admin-password.sh [--disable-mfa]
+#   sudo bash /www/wwwroot/vps/server-ops/scripts/reset-admin-password.sh [--disable-mfa]
 # 生成 16 位随机密码写入 secrets/initial_admin_password（600），撤销所有会话，下次登录强制改密。
 # --disable-mfa：同时关闭两步验证（验证器丢失时使用）
 set -euo pipefail

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 从加密备份恢复：sudo bash scripts/restore.sh /www/wwwroot/server-ops/backups/<文件>.tar.gz.enc
+# 从加密备份恢复：sudo bash scripts/restore.sh /www/wwwroot/vps/server-ops/backups/<文件>.tar.gz.enc
 # 会先停止应用、把当前 data 目录改名保留，再解密解包到 data 目录。
 set -euo pipefail
 cd "$(dirname "$0")/.."

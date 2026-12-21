@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 生成 Server Ops Center 运行所需的密钥文件（已存在则不覆盖）。用法：sudo bash init-secrets.sh /www/wwwroot/server-ops/secrets
+# 生成 Server Ops Center 运行所需的密钥文件（已存在则不覆盖）。用法：sudo bash init-secrets.sh /www/wwwroot/vps/server-ops/secrets
 set -euo pipefail
-DIR="${1:-/www/wwwroot/server-ops/secrets}"
+DIR="${1:-/www/wwwroot/vps/server-ops/secrets}"
 APP_UID="${APP_UID:-10013}"
 umask 077
 mkdir -p "$DIR"
