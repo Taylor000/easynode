@@ -70,7 +70,8 @@ export function getTask(id) {
   if (!t) return null
   const targets = all('SELECT * FROM task_targets WHERE task_id = ? ORDER BY id', id).map(tg => ({
     ...tg,
-    output: tg.status === 'running' ? (liveOutput.get(tg.id) ?? tg.output) : tg.output
+    // 实时输出同样脱敏后才返回给浏览器
+    output: tg.status === 'running' && liveOutput.has(tg.id) ? redactText(liveOutput.get(tg.id), Object.values(secretStore.get(id) || {})) : tg.output
   }))
   return { ...t, params: JSON.parse(t.params || '{}'), targets, stats: statsOf(targets) }
 }

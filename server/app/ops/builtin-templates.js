@@ -145,8 +145,16 @@ exit $rc
 `,
     postcheck: `
 [ -d /www/server/panel/class ] || { echo "未发现宝塔目录"; exit 1; }
-(command -v bt >/dev/null && bt 1 </dev/null >/dev/null 2>&1) ; sleep 2
-pgrep -f 'BT-Panel|runserver' >/dev/null && echo "宝塔面板运行中" || { echo "宝塔进程未运行"; exit 1; }
+for i in $(seq 1 10); do
+  if pgrep -f 'BT-Panel' >/dev/null; then
+    port=$(cat /www/server/panel/data/port.pl 2>/dev/null)
+    echo "宝塔面板运行中（端口 \${port:-未知}）"
+    echo "面板地址、账号与初始密码请登录服务器执行 bt default 查看（本系统不读取、不保存）；请同时在云厂商安全组放行该端口"
+    exit 0
+  fi
+  sleep 3
+done
+echo "宝塔进程未运行"; exit 1
 `
   },
   // ---------------- Komari ----------------
