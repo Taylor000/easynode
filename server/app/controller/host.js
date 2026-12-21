@@ -1,8 +1,7 @@
-import path, { dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import decryptAndExecuteAsync from '../utils/decrypt-file.js'
+import { requireReauth } from '../ops/reauth.js'
+import { getClientIP } from '../utils/tools.js'
 import { RSADecryptAsync, AESEncryptAsync, AESDecryptAsync } from '../utils/encrypt.js'
-import { HostListDB } from '../utils/db-class.js'
+import { HostListDB, CredentialsDB } from '../utils/db-class.js'
 import {
   addItemsToOrder,
   moveItemsToGroup,
@@ -12,7 +11,7 @@ import {
 import { normalizeHostPolicy } from '../ai/policy.js'
 import { detachHostsFromScheduledTasks } from '../services/scheduled-task-service.js'
 const hostListDB = new HostListDB().getInstance()
-const currentDir = dirname(fileURLToPath(import.meta.url))
+const credentialsDB = new CredentialsDB().getInstance()
 
 async function addHost({ res, request }) {
   let { body } = request
@@ -65,13 +64,55 @@ async function updateHost({ res, request }) {
   res.success({ msg: '修改成功' })
 }
 
-async function batchUpdateHost({ res, request }) {
-  let { updateHosts } = (await decryptAndExecuteAsync(path.join(currentDir, 'plus.js'))) || {}
-  if (updateHosts) {
-    await updateHosts({ res, request })
-  } else {
-    return res.fail({ data: false, msg: 'Plus专属功能!' })
+// 批量修改（原为 EasyNode Plus 加密模块，已移除；此处为本项目实现）
+// 只允许改连接参数类字段；名称 / 地址不可批量修改。修改认证信息需二次验证并写审计（不记录密码本身）。
+const BATCH_FIELDS = ['port', 'username', 'authType', 'password', 'privateKey', 'credential', 'group', 'tag', 'tags',
+  'proxyType', 'proxyServer', 'jumpHosts', 'expired', 'expiredNotify', 'consoleUrl', 'command', 'remark']
+const AUTH_TYPES = ['password', 'privateKey', 'credential']
+async function batchUpdateHost(ctx) {
+  const { res, request } = ctx
+  const { updateIds, updateFieldData } = request.body || {}
+  if (!Array.isArray(updateIds) || !updateIds.length || !updateFieldData || typeof updateFieldData !== 'object') return res.fail({ msg: '参数错误' })
+  const ids = [...new Set(updateIds.map(String))]
+  const set = {}
+  for (const k of BATCH_FIELDS) if (Object.hasOwn(updateFieldData, k)) set[k] = updateFieldData[k]
+  if (Object.hasOwn(set, 'port')) {
+    set.port = Number(set.port)
+    if (!Number.isInteger(set.port) || set.port < 1 || set.port > 65535) return res.fail({ msg: '端口须为 1-65535' })
   }
+  if (Object.hasOwn(set, 'username')) {
+    set.username = String(set.username || '').trim()
+    if (!set.username || /[\s:@]/.test(set.username)) return res.fail({ msg: '用户名不合法' })
+  }
+  const { authType, tempKey } = updateFieldData
+  const authChanged = Boolean(authType)
+  // 认证信息要么完整替换，要么不动
+  for (const k of AUTH_TYPES) delete set[k]
+  delete set.authType
+  if (authChanged) {
+    if (!AUTH_TYPES.includes(authType)) return res.fail({ msg: '认证方式不合法' })
+    const val = updateFieldData[authType]
+    if (!val) return res.fail({ msg: '缺少认证信息' })
+    try { requireReauth(ctx) } catch (err) { return res.fail({ status: 403, msg: err.message, data: { code: err.code } }) }
+    if (!tempKey) return res.fail({ msg: '缺少加密参数' })
+    const clear = await AESDecryptAsync(val, await RSADecryptAsync(tempKey))
+    if (!clear) return res.fail({ msg: '认证信息解密失败' })
+    if (authType === 'password' && clear.length > 1024) return res.fail({ msg: '密码过长' })
+    if (authType === 'credential' && !(await credentialsDB.findOneAsync({ _id: clear }))) return res.fail({ msg: '所选凭据不存在' })
+    set[authType] = await AESEncryptAsync(clear)
+    Object.assign(set, { authType, ...Object.fromEntries(AUTH_TYPES.filter(k => k !== authType).map(k => [k, ''])) })
+  }
+  if (Object.hasOwn(set, 'aiPolicy')) set.aiPolicy = normalizeHostPolicy(set.aiPolicy)
+  if (!Object.keys(set).length) return res.fail({ msg: '没有任何修改' })
+  const { numAffected } = await hostListDB.updateAsync({ _id: { $in: ids } }, { $set: set }, { multi: true, returnUpdatedDocs: false }) || {}
+  if (set.group) await moveItemsToGroup(ORDER_DOMAIN.HOSTS, ids, set.group)
+  const fields = Object.keys(set).filter(k => !AUTH_TYPES.includes(k))
+  try {
+    const { audit } = await import('../ops/audit.js')
+    const ip = getClientIP(ctx.socket?.remoteAddress, ctx.get('x-forwarded-for'))
+    audit({ actor: 'admin', ip, action: authChanged ? 'host.batch_update_auth' : 'host.batch_update', target: `${ ids.length } 台`, meta: { hostIds: ids, fields, authType: authChanged ? authType : undefined } })
+  } catch (err) { logger.error('写入审计日志失败:', err.message) }
+  res.success({ data: { count: numAffected ?? ids.length }, msg: `已批量修改 ${ numAffected ?? ids.length } 台服务器` })
 }
 
 async function removeHost({ res, request }) {

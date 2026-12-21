@@ -3,6 +3,7 @@
     <PageHeader crumb="服务器" title="服务器总览" desc="所有纳管服务器的就绪状态、监控与操作入口。点击行查看详情。">
       <el-input v-model="kw" placeholder="搜索名称 / IP / 标签" clearable style="width: 220px" />
       <el-button type="primary" @click="$router.push('/server')">添加服务器</el-button>
+      <el-button type="primary" plain :disabled="!list.length" @click="openBatch">批量配置 SSH{{ selected.length ? `（已选 ${ selected.length }）` : '' }}</el-button>
       <el-button :loading="loading" @click="load">刷新</el-button>
     </PageHeader>
 
@@ -17,7 +18,8 @@
       <el-button @click="$router.push('/komari')">从 Komari 导入</el-button>
     </el-empty>
 
-    <el-table v-else v-loading="loading" :data="filtered" class="clickable" row-key="id" @row-click="openDetail">
+    <el-table v-else ref="tableRef" v-loading="loading" :data="filtered" class="clickable" row-key="id" @row-click="openDetail" @selection-change="v => selected = v">
+      <el-table-column type="selection" width="40" reserve-selection />
       <el-table-column label="服务器" min-width="180">
         <template #default="{ row }">
           <div class="srv_name"><span class="dot" :class="readiness(row).dot" />{{ row.name }}</div>
@@ -162,6 +164,102 @@
       </template>
     </el-dialog>
 
+    <!-- 批量配置 SSH -->
+    <el-dialog v-model="bt.visible" title="批量配置 SSH" width="min(820px, 96vw)" append-to-body :close-on-click-modal="false" @closed="load">
+      <el-steps :active="bt.step" finish-status="success" simple style="margin-bottom: 16px">
+        <el-step title="设置连接参数" />
+        <el-step title="确认主机指纹" />
+        <el-step title="连接测试" />
+      </el-steps>
+
+      <!-- 第 1 步 -->
+      <div v-show="bt.step === 0">
+        <el-form label-width="96px" @submit.prevent>
+          <el-form-item label="应用到">
+            <el-radio-group v-model="bt.scope">
+              <el-radio value="selected" :disabled="!selected.length">已勾选（{{ selected.length }}）</el-radio>
+              <el-radio value="unconfigured">未配置凭据的全部（{{ list.filter(s => !s.sshConfigured).length }}）</el-radio>
+              <el-radio value="all">全部服务器（{{ list.length }}）</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="SSH 端口">
+            <el-checkbox v-model="bt.setPort" style="margin-right: 10px">统一修改</el-checkbox>
+            <el-input-number v-model="bt.port" :min="1" :max="65535" :disabled="!bt.setPort" controls-position="right" />
+            <span class="muted small" style="margin-left: 8px">不勾选则保留每台原有端口</span>
+          </el-form-item>
+          <el-form-item label="用户名">
+            <el-input v-model="bt.username" style="width: 220px" placeholder="root" />
+          </el-form-item>
+          <el-form-item label="认证方式">
+            <el-radio-group v-model="bt.authType">
+              <el-radio value="password">密码</el-radio>
+              <el-radio value="privateKey">私钥</el-radio>
+              <el-radio value="credential">已保存的凭据</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item v-if="bt.authType === 'password'" label="密码">
+            <el-input v-model="bt.password" type="password" show-password autocomplete="new-password" style="width: 320px" placeholder="所有目标服务器使用同一密码" />
+          </el-form-item>
+          <el-form-item v-if="bt.authType === 'privateKey'" label="私钥">
+            <el-input v-model="bt.privateKey" type="textarea" :rows="5" class="mono" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" />
+          </el-form-item>
+          <el-form-item v-if="bt.authType === 'credential'" label="凭据">
+            <el-select v-model="bt.credential" placeholder="选择凭据" style="width: 320px">
+              <el-option v-for="c in creds" :key="c.id" :label="c.name" :value="c.id" />
+              <template #empty><div class="muted small" style="padding: 8px">暂无凭据，<el-link type="primary" @click="$router.push('/credentials')">去添加</el-link></div></template>
+            </el-select>
+          </el-form-item>
+        </el-form>
+        <el-alert type="info" :closable="false" show-icon
+          :title="`将覆盖 ${ batchTargets.length } 台服务器的用户名与认证信息${ bt.setPort ? '及端口' : '' }；名称与地址不变。密码加密传输、加密保存，不写入日志。`" />
+      </div>
+
+      <!-- 第 2 步 -->
+      <div v-show="bt.step === 1">
+        <el-alert type="warning" :closable="false" show-icon style="margin-bottom: 10px"
+          title="首次连接需要信任服务器的主机指纹。批量信任意味着默认网络路径可信（首次信任，TOFU）；已变化的指纹不会在此批量处理，请单独核对。" />
+        <el-table :data="bt.scan" size="small" max-height="360" v-loading="bt.loading">
+          <el-table-column label="服务器" min-width="150"><template #default="{ row }">{{ row.name }}<div class="muted small mono">{{ row.host }}:{{ row.port }}</div></template></el-table-column>
+          <el-table-column label="指纹" min-width="260"><template #default="{ row }"><span class="mono small">{{ row.error || `${ row.algo } ${ row.fingerprint }` }}</span></template></el-table-column>
+          <el-table-column label="状态" width="110">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.error ? 'danger' : { trusted: 'success', mismatch: 'danger', pending: 'warning' }[row.status] || 'info'">
+                {{ row.error ? '扫描失败' : { trusted: '已信任', mismatch: '已变化！', pending: '新指纹' }[row.status] || row.status }}
+              </el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="muted small" style="margin-top: 8px">新指纹 {{ scanStat.pending }} · 已信任 {{ scanStat.trusted }} · 已变化 {{ scanStat.mismatch }} · 失败 {{ scanStat.failed }}</div>
+        <el-checkbox v-if="scanStat.pending" v-model="bt.ack" style="margin-top: 8px">我了解风险，信任以上 {{ scanStat.pending }} 个新指纹</el-checkbox>
+      </div>
+
+      <!-- 第 3 步 -->
+      <div v-show="bt.step === 2">
+        <el-table :data="bt.tests" size="small" max-height="400" v-loading="bt.loading">
+          <el-table-column label="服务器" min-width="160"><template #default="{ row }">{{ nameOf(row.hostId) }}</template></el-table-column>
+          <el-table-column label="结果" width="90"><template #default="{ row }"><el-tag size="small" :type="row.ok ? 'success' : 'danger'">{{ row.ok ? '通过' : '失败' }}</el-tag></template></el-table-column>
+          <el-table-column label="说明" min-width="260"><template #default="{ row }"><span class="small">{{ row.msg }}</span></template></el-table-column>
+        </el-table>
+        <div v-if="bt.tests.length" class="muted small" style="margin-top: 8px">通过 {{ bt.tests.filter(t => t.ok).length }} / {{ bt.tests.length }}{{ bt.skipped ? ` · 跳过 ${ bt.skipped } 台（指纹未信任）` : '' }}</div>
+      </div>
+
+      <template #footer>
+        <template v-if="bt.step === 0">
+          <el-button @click="bt.visible = false">取消</el-button>
+          <el-button type="primary" :loading="bt.loading" :disabled="!canApply" @click="applyBatch">应用到 {{ batchTargets.length }} 台并继续</el-button>
+        </template>
+        <template v-else-if="bt.step === 1">
+          <el-button :loading="bt.loading" @click="scanAll">重新扫描</el-button>
+          <el-button @click="testAll">跳过，直接测试</el-button>
+          <el-button type="primary" :loading="bt.loading" :disabled="!!scanStat.pending && !bt.ack" @click="trustAndTest">{{ scanStat.pending ? `信任 ${ scanStat.pending } 个新指纹并测试` : '下一步：连接测试' }}</el-button>
+        </template>
+        <template v-else>
+          <el-button :loading="bt.loading" @click="testAll">重新测试</el-button>
+          <el-button type="primary" @click="bt.visible = false">完成</el-button>
+        </template>
+      </template>
+    </el-dialog>
+
     <!-- 绑定 -->
     <el-dialog v-model="bind.visible" title="绑定 Komari 节点" width="min(520px, 94vw)" append-to-body>
       <el-select v-model="bind.uuid" filterable placeholder="选择节点" style="width: 100%">
@@ -184,6 +282,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import $api from '@/api'
 import PageHeader from './components/page-header.vue'
 import { fmtTime, fmtAgo, pct, statusText, statusType } from './common.js'
+import { AESEncrypt, RSAEncrypt, randomStr } from '@/utils'
 
 const router = useRouter()
 const list = ref([])
@@ -243,7 +342,8 @@ async function load() {
 onMounted(load)
 onActivated(load)
 
-function openDetail(row) {
+function openDetail(row, column) {
+  if (column?.type === 'selection') return
   Object.assign(detail, { visible: true, id: row.id, tab: 'history', history: [], ports: [] })
   loadTab()
 }
@@ -298,6 +398,69 @@ async function unbind(row) {
   await ElMessageBox.confirm('解除绑定不会删除 Komari 节点，也不会卸载 Agent。', '解除绑定', { type: 'warning' })
   await $api.opsPost('/komari/unbind', { hostId: row.id })
   load()
+}
+
+// ---------- 批量配置 SSH ----------
+const tableRef = ref(null)
+const selected = ref([])
+const creds = ref([])
+const bt = reactive({ visible: false, step: 0, loading: false, scope: 'unconfigured', setPort: false, port: 22, username: 'root', authType: 'password', password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0 })
+const batchTargets = computed(() => (bt.scope === 'selected' ? selected.value : bt.scope === 'unconfigured' ? list.value.filter(s => !s.sshConfigured) : list.value))
+const canApply = computed(() => batchTargets.value.length && bt.username.trim() && bt[bt.authType])
+const scanStat = computed(() => ({
+  pending: bt.scan.filter(r => !r.error && r.status === 'pending').length,
+  trusted: bt.scan.filter(r => !r.error && r.status === 'trusted').length,
+  mismatch: bt.scan.filter(r => !r.error && r.status === 'mismatch').length,
+  failed: bt.scan.filter(r => r.error).length
+}))
+const nameOf = id => list.value.find(s => s.id === id)?.name || id
+async function openBatch() {
+  Object.assign(bt, { visible: true, step: 0, loading: false, scope: selected.value.length ? 'selected' : (list.value.some(s => !s.sshConfigured) ? 'unconfigured' : 'all'), password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0 })
+  try { creds.value = (await $api.getSSHList()).data || [] } catch { creds.value = [] }
+}
+async function applyBatch() {
+  const ids = batchTargets.value.map(s => s.id)
+  if (bt.scope === 'all' || ids.length > 10) {
+    await ElMessageBox.confirm(`确认覆盖 ${ ids.length } 台服务器的 SSH 认证信息？此操作会替换它们原有的密码 / 私钥 / 凭据。`, '批量配置 SSH', { type: 'warning', confirmButtonText: '确认覆盖' })
+  }
+  const tempKey = randomStr(16)
+  const updateFieldData = { username: bt.username.trim(), authType: bt.authType, [bt.authType]: AESEncrypt(bt[bt.authType], tempKey), tempKey: RSAEncrypt(tempKey) }
+  if (bt.setPort) updateFieldData.port = bt.port
+  bt.loading = true
+  try {
+    const { msg } = await $api.batchUpdateHost({ updateIds: ids, updateFieldData })
+    ElMessage.success(msg)
+    Object.assign(bt, { ids, password: '', privateKey: '', step: 1 })
+    tableRef.value?.clearSelection()
+    await load()
+    await scanAll()
+  } finally { bt.loading = false }
+}
+async function scanAll() {
+  bt.loading = true
+  try { bt.scan = (await $api.opsPost('/hostkeys/scan-batch', { hostIds: bt.ids }, { timeout: 180000 })).data; bt.ack = false } finally { bt.loading = false }
+}
+async function trustAndTest() {
+  const items = bt.scan.filter(r => !r.error && r.status === 'pending').map(r => ({ hostId: r.hostId, fingerprint: r.fingerprint }))
+  if (items.length) {
+    bt.loading = true
+    try {
+      const res = (await $api.opsPost('/hostkeys/confirm-batch', { items })).data
+      const bad = res.filter(r => !r.ok)
+      ElMessage({ type: bad.length ? 'warning' : 'success', message: `已信任 ${ res.length - bad.length } 个指纹${ bad.length ? `，${ bad.length } 个失败` : '' }` })
+    } finally { bt.loading = false }
+  }
+  await testAll()
+}
+async function testAll() {
+  bt.step = 2
+  await load()
+  const ready = bt.ids.filter(id => list.value.find(s => s.id === id)?.hostKey?.status === 'trusted')
+  bt.skipped = bt.ids.length - ready.length
+  bt.tests = []
+  if (!ready.length) return ElMessage.warning('没有已信任指纹的服务器，无法测试')
+  bt.loading = true
+  try { bt.tests = (await $api.opsPost('/servers/ssh-test-batch', { hostIds: ready }, { timeout: 600000 })).data } finally { bt.loading = false }
 }
 
 const PHASE = { applying: ['应用中', 'primary'], dual_active: ['新旧端口并存', 'warning'], completed: ['已完成', 'success'], abandoned: ['已放弃', 'info'], rolled_back: ['已回滚', 'info'], failed: ['失败', 'danger'], unknown: ['状态未知', 'danger'] }

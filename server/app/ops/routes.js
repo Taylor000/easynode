@@ -123,8 +123,7 @@ async function serverList() {
   })
 }
 
-async function sshTest(ctx) {
-  const hostId = ctx.params.id
+async function testHost(hostId) {
   const started = Date.now()
   let ok = false
   let msg = ''
@@ -141,8 +140,73 @@ async function sshTest(ctx) {
   run(`INSERT INTO server_meta (host_id, ssh_test_ok, ssh_test_at, ssh_test_msg) VALUES (?, ?, ?, ?)
        ON CONFLICT(host_id) DO UPDATE SET ssh_test_ok = excluded.ssh_test_ok, ssh_test_at = excluded.ssh_test_at, ssh_test_msg = excluded.ssh_test_msg`,
   hostId, ok ? 1 : 0, Date.now(), msg)
-  audit({ actor: await actorOf(), ip: ipOf(ctx), action: 'server.ssh_test', target: hostId, result: ok ? 'ok' : 'failed' })
   return { ok, msg }
+}
+
+async function sshTest(ctx) {
+  const hostId = ctx.params.id
+  const res = await testHost(hostId)
+  audit({ actor: await actorOf(), ip: ipOf(ctx), action: 'server.ssh_test', target: hostId, result: res.ok ? 'ok' : 'failed' })
+  return res
+}
+
+// 并发受限地对一组元素执行异步函数，保持顺序
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length)
+  let i = 0
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (i < items.length) { const k = i++; out[k] = await fn(items[k], k) }
+  }))
+  return out
+}
+const BATCH_MAX = 200
+function batchIds(body) {
+  const ids = [...new Set((body?.hostIds || []).map(String))]
+  if (!ids.length) throw httpError(400, '请选择服务器')
+  if (ids.length > BATCH_MAX) throw httpError(400, `一次最多 ${ BATCH_MAX } 台`)
+  return ids
+}
+
+// 批量扫描指纹：只获取公钥，不认证
+async function scanBatch(ctx) {
+  const ids = batchIds(ctx.request.body)
+  const hosts = await hostListDB.findAsync({ _id: { $in: ids } })
+  return mapLimit(hosts, 10, async (h) => {
+    const base = { hostId: h._id, name: h.name, host: h.host, port: h.port || 22 }
+    if (!h.host) return { ...base, error: '未填写地址' }
+    try {
+      const r = await hostKeys.scanHostKey(h.host, h.port || 22)
+      return { ...base, algo: r.algo, fingerprint: r.fingerprint, status: r.record?.status, trusted: r.record?.status === 'trusted' ? r.record.fingerprint : (r.record?.fingerprint || null) }
+    } catch (err) { return { ...base, error: err.message } }
+  })
+}
+
+// 批量信任：仅处理首次出现（pending）的指纹；已变化（mismatch）的必须逐台核对，不在批量中处理
+async function confirmBatch(ctx) {
+  const items = Array.isArray(ctx.request.body?.items) ? ctx.request.body.items : []
+  if (!items.length) throw httpError(400, '没有要确认的指纹')
+  if (items.length > BATCH_MAX) throw httpError(400, `一次最多 ${ BATCH_MAX } 台`)
+  const actor = await actorOf()
+  const out = []
+  for (const it of items) {
+    try {
+      const h = await hostOf(it.hostId)
+      const rec = hostKeys.getHostKey(h.host, h.port || 22)
+      if (rec?.status === 'mismatch') { out.push({ hostId: h._id, ok: false, msg: '指纹已变化，请单独核对' }); continue }
+      if (rec?.status === 'trusted') { out.push({ hostId: h._id, ok: true, msg: '已信任' }); continue }
+      hostKeys.confirmHostKey(h.host, h.port || 22, String(it.fingerprint || ''), actor)
+      out.push({ hostId: h._id, ok: true, msg: '已信任' })
+    } catch (err) { out.push({ hostId: it.hostId, ok: false, msg: err.message }) }
+  }
+  audit({ actor, ip: ipOf(ctx), action: 'hostkey.confirm_batch', target: `${ items.length } 台`, meta: { confirmed: out.filter(o => o.ok).length } })
+  return out
+}
+
+async function sshTestBatch(ctx) {
+  const ids = batchIds(ctx.request.body)
+  const res = await mapLimit(ids, 8, async (id) => ({ hostId: id, ...(await testHost(id)) }))
+  audit({ actor: await actorOf(), ip: ipOf(ctx), action: 'server.ssh_test_batch', target: `${ ids.length } 台`, meta: { ok: res.filter(r => r.ok).length, failed: res.filter(r => !r.ok).length } })
+  return res
 }
 
 async function hostOf(id) {
@@ -204,10 +268,13 @@ export default [
   // 服务器
   r('get', '/servers', () => serverList()),
   r('post', '/servers/:id/ssh-test', sshTest),
+  r('post', '/servers/ssh-test-batch', sshTestBatch),
   r('get', '/servers/:id/history', (ctx) => engine.listTasks({ hostId: ctx.params.id, pageSize: 30 }).rows),
 
   // 主机指纹
   r('get', '/hostkeys', () => hostKeys.listHostKeys()),
+  r('post', '/hostkeys/scan-batch', scanBatch),
+  r('post', '/hostkeys/confirm-batch', confirmBatch),
   r('post', '/hostkeys/scan', async (ctx) => {
     const h = await hostOf(ctx.request.body?.hostId)
     return hostKeys.scanHostKey(h.host, h.port || 22)
