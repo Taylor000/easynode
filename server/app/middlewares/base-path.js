@@ -6,7 +6,7 @@ import { isLoopbackIP } from '../utils/tools.js'
 const useBasePath = async (ctx, next) => {
   if (ctx.path === '/healthz') {
     // 仅本机（容器内健康检查）可访问，不返回业务数据
-    if (!isLoopbackIP(ctx.socket.remoteAddress || '')) { ctx.status = 404; ctx.body = 'Not Found'; return }
+    if (!isLoopbackIP(String(ctx.socket.remoteAddress || '').replace(/^::ffff:/, ''))) { ctx.status = 404; ctx.body = 'Not Found'; return }
     ctx.body = { ok: true }
     return
   }
