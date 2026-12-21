@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import {
-  LoginAttemptLimiter,
-  DEFAULT_LOCK_DURATION_MS
-} from '../app/utils/login-attempt-limiter.js'
+import { LoginAttemptLimiter } from '../app/utils/login-attempt-limiter.js'
 import { getClientIP } from '../app/utils/tools.js'
 
 let now = 1_000
+// 固定测试参数（3 次 / 10 分钟），与部署时的默认策略（见 login-attempt-limiter.js）解耦
 const createLimiter = (options = {}) => new LoginAttemptLimiter({
   now: () => now,
+  maxAttempts: 3,
+  lockDurationMs: 10 * 60 * 1000,
   ...options
 })
 
@@ -29,7 +29,7 @@ assert.equal(limiter.getStatus('198.51.100.20').locked, false)
 assert.equal(limiter.recordFailure('203.0.113.10').justLocked, false)
 assert.equal(limiter.getStatus('203.0.113.10').retryAfterSeconds, 600)
 
-now += DEFAULT_LOCK_DURATION_MS - 1
+now += 10 * 60 * 1000 - 1
 assert.equal(limiter.getStatus('203.0.113.10').retryAfterSeconds, 1)
 now += 1
 assert.deepEqual(limiter.getStatus('203.0.113.10'), {
@@ -62,7 +62,7 @@ now += 10
 cleanupLimiter.recordFailure('172.16.0.2')
 assert.equal(cleanupLimiter.size, 1)
 
-const defaultCapacityLimiter = createLimiter()
+const defaultCapacityLimiter = createLimiter({ maxEntries: 100 })
 for (let i = 1; i <= 101; i++) {
   now += 1
   defaultCapacityLimiter.recordFailure(`10.0.0.${ i }`)

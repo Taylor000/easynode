@@ -1,6 +1,5 @@
 import axios from '@/utils/axios'
 
-const MCP_DISCOVERY_REQUEST_TIMEOUT = 605 * 1000
 
 export default {
   getOsInfo (params = {}) {
@@ -20,9 +19,6 @@ export default {
   },
   removeSSH(id) {
     return axios({ url: `/remove-ssh/${ id }`, method: 'delete' })
-  },
-  getRdpToken(config = {}) {
-    return axios({ url: '/get-rdp-token', method: 'get', params: config })
   },
   getCommand(hostId) {
     return axios({ url: '/command', method: 'get', params: { hostId } })
@@ -138,83 +134,8 @@ export default {
   deleteScriptGroup(id) {
     return axios({ url: `/script-group/${ id }`, method: 'delete' })
   },
-  getOnekeyRecord(params) {
-    return axios({ url: '/onekey', method: 'get', params })
-  },
-  getOnekeyRecordOutput(id, params) {
-    return axios({ url: `/onekey/${ encodeURIComponent(id) }/output`, method: 'get', params })
-  },
-  deleteOnekeyRecord(ids) {
-    return axios({ url: '/onekey', method: 'post', data: { ids } })
-  },
   getEasynodeVersion() {
     return axios({ url: '/version', method: 'get' })
-  },
-  getAIConfig() {
-    return axios({ url: '/ai-config', method: 'get' })
-  },
-  saveAIConfig(data) {
-    return axios({ url: '/ai-config', method: 'post', data })
-  },
-  updateAIPreferences(data) {
-    return axios({ url: '/ai-config/preferences', method: 'patch', data })
-  },
-  getAIModels(data) {
-    return axios({ url: '/ai-models', method: 'post', data, skipErrorMessage: true })
-  },
-  getAgentSessions(params) {
-    return axios({ url: '/agent-sessions', method: 'get', params })
-  },
-  getAgentSessionDetail(id) {
-    return axios({ url: `/agent-sessions/${ id }`, method: 'get' })
-  },
-  updateAgentSession(id, data) {
-    return axios({ url: `/agent-sessions/${ id }`, method: 'put', data })
-  },
-  forkAgentSession(id, { turnIndex, messageIndex }) {
-    return axios({ url: `/agent-sessions/${ id }/fork`, method: 'post', data: { turnIndex, messageIndex } })
-  },
-  editAgentSessionMessage(id, { turnIndex, content }) {
-    return axios({
-      url: `/agent-sessions/${ id }/messages/${ turnIndex }`,
-      method: 'put',
-      data: { content }
-    })
-  },
-  removeAgentSession(id) {
-    return axios({ url: `/agent-sessions/${ id }`, method: 'delete' })
-  },
-  clearAgentSessions(params) {
-    return axios({ url: '/agent-sessions', method: 'delete', params })
-  },
-  getAgentMcpServers() {
-    return axios({ url: '/agent/mcp-servers', method: 'get' })
-  },
-  addAgentMcpServer(data) {
-    return axios({ url: '/agent/mcp-servers', method: 'post', data, timeout: MCP_DISCOVERY_REQUEST_TIMEOUT })
-  },
-  testAgentMcpConnection(data) {
-    return axios({
-      url: '/agent/mcp-servers/test-connection',
-      method: 'post',
-      data,
-      timeout: MCP_DISCOVERY_REQUEST_TIMEOUT,
-      skipErrorMessage: true
-    })
-  },
-  updateAgentMcpServer(id, data) {
-    return axios({ url: `/agent/mcp-servers/${ id }`, method: 'put', data, timeout: MCP_DISCOVERY_REQUEST_TIMEOUT })
-  },
-  deleteAgentMcpServer(id) {
-    return axios({ url: `/agent/mcp-servers/${ id }`, method: 'delete' })
-  },
-  discoverAgentMcpServer(id) {
-    return axios({
-      url: `/agent/mcp-servers/${ id }/discover`,
-      method: 'post',
-      timeout: MCP_DISCOVERY_REQUEST_TIMEOUT,
-      skipErrorMessage: true
-    })
   },
   revokeAllSessions() {
     return axios({ url: '/revoke-all-sessions', method: 'delete' })
@@ -259,36 +180,6 @@ export default {
   // 获取挂起的会话列表
   getSuspendedSessions() {
     return axios({ url: '/suspended-sessions', method: 'get' })
-  },
-  getScheduledTasks(params = {}) {
-    return axios({ url: '/scheduled-tasks', method: 'get', params })
-  },
-  getScheduledTask(id) {
-    return axios({ url: `/scheduled-tasks/${ id }`, method: 'get' })
-  },
-  addScheduledTask(data) {
-    return axios({ url: '/scheduled-tasks', method: 'post', data })
-  },
-  updateScheduledTask(id, data) {
-    return axios({ url: `/scheduled-tasks/${ id }`, method: 'put', data })
-  },
-  removeScheduledTask(id) {
-    return axios({ url: `/scheduled-tasks/${ id }`, method: 'delete' })
-  },
-  runScheduledTask(id) {
-    return axios({ url: `/scheduled-tasks/${ id }/run`, method: 'post' })
-  },
-  getScheduledTaskRuns(params = {}) {
-    return axios({ url: '/scheduled-task-runs', method: 'get', params })
-  },
-  clearScheduledTaskRuns() {
-    return axios({ url: '/scheduled-task-runs', method: 'delete' })
-  },
-  getScheduledTaskRun(id) {
-    return axios({ url: `/scheduled-task-runs/${ id }`, method: 'get' })
-  },
-  stopScheduledTaskRun(id) {
-    return axios({ url: `/scheduled-task-runs/${ id }/stop`, method: 'post' })
   },
   // 终端会话设置相关API
   getTerminalSessionConfig() {

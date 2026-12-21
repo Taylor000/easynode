@@ -8,8 +8,7 @@ import {
   ORDER_DOMAIN,
   removeItemsFromOrder
 } from '../services/order-service.js'
-import { normalizeHostPolicy } from '../ai/policy.js'
-import { detachHostsFromScheduledTasks } from '../services/scheduled-task-service.js'
+import { run as opsRun, tx } from '../ops/db.js'
 const hostListDB = new HostListDB().getInstance()
 const credentialsDB = new CredentialsDB().getInstance()
 
@@ -20,7 +19,7 @@ async function addHost({ res, request }) {
   delete newRecord.index
   delete newRecord.id
   delete newRecord._id
-  newRecord.aiPolicy = normalizeHostPolicy(newRecord.aiPolicy)
+  delete newRecord.aiPolicy
   const { authType, tempKey } = newRecord
   if (newRecord[authType] && tempKey) {
     const clearTempKey = await RSADecryptAsync(tempKey)
@@ -44,7 +43,7 @@ async function updateHost({ res, request }) {
   delete updateFiled.id
   const oldRecord = await hostListDB.findOneAsync({ _id: id })
   if (!oldRecord) return res.fail({ msg: '实例不存在' })
-  if (Object.hasOwn(updateFiled, 'aiPolicy')) updateFiled.aiPolicy = normalizeHostPolicy(updateFiled.aiPolicy)
+  delete updateFiled.aiPolicy
   if (authType && updateFiled[authType]) {
     const clearTempKey = await RSADecryptAsync(tempKey)
     const clearSSHKey = await AESDecryptAsync(updateFiled[authType], clearTempKey)
@@ -102,7 +101,6 @@ async function batchUpdateHost(ctx) {
     set[authType] = await AESEncryptAsync(clear)
     Object.assign(set, { authType, ...Object.fromEntries(AUTH_TYPES.filter(k => k !== authType).map(k => [k, ''])) })
   }
-  if (Object.hasOwn(set, 'aiPolicy')) set.aiPolicy = normalizeHostPolicy(set.aiPolicy)
   if (!Object.keys(set).length) return res.fail({ msg: '没有任何修改' })
   const existing = await hostListDB.findAsync({ _id: { $in: ids } })
   const byId = new Map(existing.map(h => [h._id, h]))
@@ -131,11 +129,8 @@ async function removeHost({ res, request }) {
   if (!Array.isArray(ids)) return res.fail({ msg: '参数错误' })
   const numRemoved = await hostListDB.removeAsync({ _id: { $in: ids } }, { multi: true })
   await removeItemsFromOrder(ORDER_DOMAIN.HOSTS, ids)
-  try {
-    await detachHostsFromScheduledTasks(ids)
-  } catch (error) {
-    logger.error('移除主机后的定时任务解绑失败:', error)
-  }
+  // 清理运维库中的关联数据：Komari 绑定解除后该节点可再次导入（主机指纹按地址保存，保留）
+  tx(() => { for (const id of ids) { opsRun('DELETE FROM server_bindings WHERE host_id = ?', String(id)); opsRun('DELETE FROM server_meta WHERE host_id = ?', String(id)) } })
   res.success({ data: `已移除,数量: ${ numRemoved }` })
 }
 
@@ -183,7 +178,7 @@ async function importHost({ res, request }) {
       return Object.assign(record, { ...extraFiels })
     })
   }
-  newHostList = newHostList.map(record => ({ ...record, aiPolicy: normalizeHostPolicy(record.aiPolicy) }))
+  newHostList = newHostList.map(({ aiPolicy, ...record }) => record)
   if (newHostList.length) {
     const inserted = await hostListDB.insertAsync(newHostList)
     await addItemsToOrder(ORDER_DOMAIN.HOSTS, inserted)

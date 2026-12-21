@@ -311,7 +311,9 @@ const getMFA2Status = async ({ res }) => {
   res.success({ data: enableMFA2, msg: 'success' })
 }
 const getMFA2Code = async ({ res }) => {
-  const { user } = await keyDB.findOneAsync({})
+  const { user, enableMFA2: mfaOn } = await keyDB.findOneAsync({})
+  // 已启用时必须先用当前验证码关闭，防止会话被盗后被直接替换密钥
+  if (mfaOn) return res.fail({ msg: '两步验证已启用，如需更换请先关闭' })
   let { otpauth_url, base32 } = speakeasy.generateSecret({ name: `EasyNode-${ user }`, length: 20 })
   tempSecret = base32
   const qrImage = await QRCode.toDataURL(otpauth_url)
@@ -322,11 +324,12 @@ const getMFA2Code = async ({ res }) => {
 const enableMFA2 = async ({ res, request }) => {
   const { body: { token } } = request
   if (!token) return res.fail({ data: false, msg: '参数错误' })
+  if (!tempSecret) return res.fail({ msg: '请先获取二维码' })
   try {
-    // const isValid = authenticator.verify({ token, secret: tempSecret })
     const isValid = speakeasy.totp.verify({ secret: tempSecret, encoding: 'base32', token, window: 1 })
     if (!isValid) return res.fail({ msg: '验证失败' })
     const keyConfig = await keyDB.findOneAsync({})
+    if (keyConfig.enableMFA2) return res.fail({ msg: '两步验证已启用，如需更换请先关闭' })
     keyConfig.enableMFA2 = true
     keyConfig.secret = tempSecret
     tempSecret = null

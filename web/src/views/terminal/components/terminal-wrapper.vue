@@ -184,16 +184,6 @@
             <el-radio-button value="scroll">横向排列</el-radio-button>
           </el-radio-group>
         </div>
-        <el-tooltip
-          v-if="isSingleWindowMode"
-          effect="dark"
-          content="终端助手 · 当前终端"
-          placement="bottom"
-        >
-          <el-button link class="single_window_ai_button" @click="changeTerminalAi">
-            <el-icon><svg-icon name="icon-a-AIzhushou2x" class="terminal_ai_icon" /></el-icon>
-          </el-button>
-        </el-tooltip>
       </div>
     </div>
     <!-- 单窗口模式 -->
@@ -207,30 +197,12 @@
         :long-press-ctrl="longPressCtrl"
         :long-press-alt="longPressAlt"
         :layout-mode="layoutMode"
-        :suppress-focus="showTerminalAi"
         :show-status-bar="statusBarEnabled"
         @close-terminal="handleCloseTerminalSingle"
         @reset-long-press="resetLongPress"
         @suspend-terminal="handleSuspendTerminalSingleDone"
-        @terminal-focus="handleSingleWindowTerminalFocus"
         @terminal-target="setSingleTerminalTarget"
-        @terminal-ai-input="handleTerminalAiInput"
       />
-      <div
-        :class="['single_window_ai_side', { 'show_ai': showTerminalAi }]"
-        :style="showTerminalAi ? { width: sftpWidth + 'px', minWidth: sftpWidth + 'px', maxWidth: sftpWidth + 'px' } : {}"
-      >
-        <div v-if="showTerminalAi" class="ai_resize_handle" @mousedown="startResizeTerminalAi"><div class="ai_resize_handle_line" /></div>
-        <TerminalAiChat
-          v-if="isSingleWindowMode && terminalAiMounted && singleWindowAiHost"
-          :key="singleWindowAiHost.key"
-          :host="singleWindowAiHost"
-          :terminal="() => singleWindowRef?.getFocusedTerminal?.()?.ref"
-          :prefill="terminalAiPrefills[singleWindowAiHost.key] || ''"
-          @consume-prefill="terminalAiPrefills[singleWindowAiHost.key] = ''"
-          @close="showTerminalAi = false"
-        />
-      </div>
     </div>
 
     <!-- 多窗口模式 -->
@@ -276,11 +248,6 @@
             <div :class="['tab_content_wrap_header_item', { 'active': showSftpSide }]">
               <span title="SFTP文件管理" @click="changeSftp">
                 <svg-icon name="icon-sftp" class="icon" />
-              </span>
-            </div>
-            <div :class="['tab_content_wrap_header_item', { 'active': showTerminalAi }]">
-              <span title="终端助手 · 当前终端" @click="changeTerminalAi">
-                <svg-icon name="icon-a-AIzhushou2x" class="icon terminal_ai_icon" />
               </span>
             </div>
             <div :class="['tab_content_wrap_header_item', { 'active': showDockerDialog }]">
@@ -349,7 +316,6 @@
                         :long-press-ctrl="longPressCtrl"
                         :long-press-alt="longPressAlt"
                         :auto-focus="!isSingleWindowMode && isActiveTerminalTab(index) && panelOffset === 0"
-                        :suppress-focus="showTerminalAi"
                         :is-single-window="isSingleWindowMode"
                         :show-sftp-side="!isSingleWindowMode && showSftpSide"
                         @input-command="(cmd, uid) => handlePanelInput(cmd, uid, panel)"
@@ -357,7 +323,6 @@
                         @tab-focus="uid => handlePanelFocus(uid, panel)"
                         @sync-path-to-sftp="(path) => handleSyncPathToSftp(path)"
                         @request-suspend="() => handleSuspendTerminal(item, index, { panelKey: panel.key })"
-                        @terminal-ai-input="(text) => handleTerminalAiInput(isSingleWindowMode ? panel : item, text)"
                       />
                     </Teleport>
                   </div>
@@ -369,38 +334,6 @@
               />
             </div>
 
-            <el-drawer
-              v-if="isMobileScreen"
-              v-model="showTerminalAi"
-              :with-header="false"
-              direction="rtl"
-              class="mobile_menu_drawer"
-            >
-              <TerminalAiChat
-                :host="item"
-                :terminal="() => getFocusedTerminalRefOfTab(index)"
-                :prefill="terminalAiPrefills[item.key] || ''"
-                @consume-prefill="terminalAiPrefills[item.key] = ''"
-                @close="showTerminalAi = false"
-              />
-            </el-drawer>
-            <div
-              v-else
-              :class="['tab_content_main_ai', { 'show_ai': showTerminalAi }]"
-              :style="showTerminalAi ? { width: sftpWidth + 'px', minWidth: sftpWidth + 'px', maxWidth: sftpWidth + 'px' } : {}"
-            >
-              <div v-if="showTerminalAi" class="ai_resize_handle" @mousedown="startResizeTerminalAi">
-                <div class="ai_resize_handle_line" />
-              </div>
-              <TerminalAiChat
-                v-if="!isSingleWindowMode && terminalAiMounted"
-                :host="item"
-                :terminal="() => getFocusedTerminalRefOfTab(index)"
-                :prefill="terminalAiPrefills[item.key] || ''"
-                @consume-prefill="terminalAiPrefills[item.key] = ''"
-                @close="showTerminalAi = false"
-              />
-            </div>
 
             <el-drawer
               v-if="isMobileScreen"
@@ -506,7 +439,6 @@ import SftpV2 from './sftp-v2.vue'
 import TerminalSingleWindow from './terminal-single-window.vue'
 import Docker from './docker.vue'
 import TerminalSessionSetting from './terminal-session-setting.vue'
-import TerminalAiChat from './terminal-ai-chat.vue'
 import TerminalWorkspaceBackground from './terminal-workspace-background.vue'
 
 const {
@@ -556,14 +488,7 @@ const isFullscreen = ref(false)
 const showSessionSetting = ref(false)
 const showInfoSide = ref(isMobileScreen.value ? false : localStorage.getItem('showInfoSide') !== 'false')
 const statusBarEnabled = computed(() => $store.terminalSettings.behavior.statusBarEnabled !== false)
-const showTerminalAi = ref(isMobileScreen.value ? false : localStorage.getItem('showTerminalAi') === 'true')
-const showSftpSide = ref(isMobileScreen.value
-  ? false
-  : !showTerminalAi.value && localStorage.getItem('showSftpSide') !== 'false')
-const terminalAiMounted = ref(false)
-let terminalAiMountTimer = null
-const terminalAiPrefills = reactive({})
-const singleWindowAiHost = ref(null)
+const showSftpSide = ref(isMobileScreen.value ? false : localStorage.getItem('showSftpSide') !== 'false')
 const showFooterBar = ref(localStorage.getItem('showFooterBar') === 'true')
 const footerBarHeight = ref(parseInt(localStorage.getItem('footerBarHeight')) || 250)
 const SFTP_WIDTH_KEY = 'easynode_sftp_width'
@@ -647,39 +572,7 @@ const changeInfoSide = () => {
 
 const changeSftp = () => {
   showSftpSide.value = !showSftpSide.value
-  if (showSftpSide.value) showTerminalAi.value = false
   localStorage.setItem('showSftpSide', showSftpSide.value)
-}
-
-const changeTerminalAi = () => {
-  showTerminalAi.value = !showTerminalAi.value
-  if (showTerminalAi.value) showSftpSide.value = false
-  localStorage.setItem('showSftpSide', showSftpSide.value)
-}
-
-watch(showTerminalAi, (visible, previousVisible) => {
-  if (previousVisible !== undefined) localStorage.setItem('showTerminalAi', visible)
-  clearTimeout(terminalAiMountTimer)
-  // 关闭侧栏只隐藏，不销毁会话。否则正在运行的命令会随着 Agent Socket
-  // 断开而失去状态与取消通道，重新打开也无法看到原任务。
-  if (!visible || terminalAiMounted.value) return
-
-  // 先让侧栏完成宽度过渡，再挂载聊天输入框，避免在 0 宽度时初始化。
-  terminalAiMountTimer = setTimeout(() => {
-    terminalAiMounted.value = true
-  }, 200)
-}, { immediate: true })
-
-const handleTerminalAiInput = (item, text) => {
-  if (isSingleWindowMode.value) singleWindowAiHost.value = item
-  terminalAiPrefills[item.key] = text
-  showTerminalAi.value = true
-  showSftpSide.value = false
-  localStorage.setItem('showSftpSide', 'false')
-}
-
-const handleSingleWindowTerminalFocus = (item) => {
-  singleWindowAiHost.value = item
 }
 
 const changeShowFooterBar = () => {
@@ -745,36 +638,6 @@ const stopResizeSftp = () => {
   document.body.style.cursor = ''
   document.body.style.userSelect = ''
   // 保存宽度到 localStorage
-  localStorage.setItem(SFTP_WIDTH_KEY, sftpWidth.value.toString())
-}
-
-const isResizingTerminalAi = ref(false)
-const terminalAiStartX = ref(0)
-const terminalAiStartWidth = ref(0)
-
-const startResizeTerminalAi = (e) => {
-  isResizingTerminalAi.value = true
-  terminalAiStartX.value = e.clientX
-  terminalAiStartWidth.value = sftpWidth.value
-  document.addEventListener('mousemove', handleResizeTerminalAi)
-  document.addEventListener('mouseup', stopResizeTerminalAi)
-  document.body.style.cursor = 'ew-resize'
-  document.body.style.userSelect = 'none'
-  e.preventDefault()
-}
-
-const handleResizeTerminalAi = (e) => {
-  if (!isResizingTerminalAi.value) return
-  const newWidth = Math.max(260, Math.min(900, terminalAiStartWidth.value + terminalAiStartX.value - e.clientX))
-  sftpWidth.value = newWidth
-}
-
-const stopResizeTerminalAi = () => {
-  isResizingTerminalAi.value = false
-  document.removeEventListener('mousemove', handleResizeTerminalAi)
-  document.removeEventListener('mouseup', stopResizeTerminalAi)
-  document.body.style.cursor = ''
-  document.body.style.userSelect = ''
   localStorage.setItem(SFTP_WIDTH_KEY, sftpWidth.value.toString())
 }
 
@@ -897,7 +760,7 @@ const handleHostDropdownVisibleChange = async (visible) => {
 
   // 等菜单释放焦点、标签页完成渲染后，再将输入焦点交给本次新建的终端。
   await nextTick()
-  if (showTerminalAi.value || terminalTabs.value[activeTabIndex.value]?.key !== targetKey) return
+  if (terminalTabs.value[activeTabIndex.value]?.key !== targetKey) return
   if (isSingleWindowMode.value) {
     singleWindowRef.value?.focusTerminal(getTerminalPanels(targetKey)[0]?.key)
   } else {
@@ -995,7 +858,7 @@ const handleScriptDropdownVisibleChange = async (visible) => {
 
   // 菜单关闭会恢复触发器焦点，等它释放焦点后再交还给执行脚本的终端。
   await nextTick()
-  if (!showTerminalAi.value && getScriptTargetTerminal() === target) target.focusTab()
+  if (getScriptTargetTerminal() === target) target.focusTab()
 }
 
 // scriptDescObj: 脚本库对象、脚本命令或者包含command和useBase64的对象
@@ -1326,17 +1189,13 @@ watch(isSingleWindowMode, async() => {
 
 onMounted(() => {
   document.addEventListener('fullscreenchange', fullScreenCb)
-  singleWindowAiHost.value = terminalTabs.value[0] || null
   // 初始化时检查是否有挂起的会话
   fetchSuspendedSessions()
 })
 onUnmounted(() => {
-  clearTimeout(terminalAiMountTimer)
   document.removeEventListener('fullscreenchange', fullScreenCb)
   document.removeEventListener('mousemove', handleResizeSftp)
   document.removeEventListener('mouseup', stopResizeSftp)
-  document.removeEventListener('mousemove', handleResizeTerminalAi)
-  document.removeEventListener('mouseup', stopResizeTerminalAi)
 })
 </script>
 

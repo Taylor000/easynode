@@ -236,7 +236,7 @@ const handleToConsole = ({ consoleUrl }) => {
 
 const handleSSH = async (row) => {
   let { id, connectType } = row
-  $router.push({ path: connectType === 'rdp' ? '/rdp' : '/terminal', query: { hostIds: id } })
+  $router.push({ path: '/terminal', query: { hostIds: id } })
 }
 
 const handleRowCommand = (command, row) => {

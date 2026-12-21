@@ -1,4 +1,5 @@
-import { getSSHList, addSSH, updateSSH, removeSSH, getCommand, decryptPrivateKey, getRdpToken } from '../controller/ssh.js'
+import { sensitive } from '../middlewares/sensitive.js'
+import { getSSHList, addSSH, updateSSH, removeSSH, getCommand, decryptPrivateKey } from '../controller/ssh.js'
 import { getSftpFavorites, addSftpFavorite, removeSftpFavorite } from '../controller/sftp.js'
 import { addHost, updateHost, batchUpdateHost, removeHost, importHost, updateLastConnectTime } from '../controller/host.js'
 import { getProfile, login, getpublicKey, updatePwd, getEasynodeVersion, getMFA2Status, getMFA2Code, enableMFA2, disableMFA2 } from '../controller/user.js'
@@ -7,28 +8,11 @@ import { addGroupList, updateGroupList, removeGroup } from '../controller/group.
 import { getLocalScriptList, addScript, updateScriptList, removeScript, batchRemoveScript, importScript } from '../controller/scripts.js'
 import { addScriptGroup, removeScriptGroup, updateScriptGroup } from '../controller/script-group.js'
 import { getHostCatalog, getScriptCatalog, putHostOrder, putScriptOrder } from '../controller/catalog.js'
-import { getOnekeyRecord, getOnekeyRecordOutput, removeOnekeyRecord } from '../controller/onekey.js'
 import { getLog, revokeAllLoginSessions, revokeLoginSid } from '../controller/sessionLog.js'
 import { getIpAccessRules, rejectLegacyIpAccessApi, saveIpAccessRules } from '../controller/ipAccess.js'
-import { getAIConfig, saveAIConfig, getAIModels, updateAIPreferences } from '../controller/chat.js'
-import { getAgentSessions, getAgentSessionDetail, updateAgentSession, forkAgentSession, removeAgentSession, clearAgentSessions, editAgentSessionMessage } from '../controller/agent-session.js'
-import { getAgentMcpServers, addAgentMcpServer, editAgentMcpServer, removeAgentMcpServer, testAgentMcpConnection, discoverAgentMcpServer } from '../controller/agent-mcp.js'
 import { getProxyList, addProxy, updateProxy, removeProxy } from '../controller/proxy.js'
 import { getServerListConfig, saveServerListConfig } from '../controller/server-list-config.js'
 import { getSuspendedSessions, getTerminalSessionConfig, updateTerminalSessionConfig } from '../controller/terminal.js'
-import { getNativeSshConnection, getNativeRdpConnection } from '../controller/native.js'
-import {
-  addScheduledTask,
-  clearScheduledTaskRunsController,
-  editScheduledTask,
-  getScheduledTaskDetail,
-  getScheduledTaskRunDetail,
-  getScheduledTaskRuns,
-  getScheduledTasks,
-  removeScheduledTask,
-  runScheduledTaskNow,
-  stopScheduledTaskRunController
-} from '../controller/scheduled-task.js'
 import terminalSettingsRoutes from './modules/terminal-settings.js'
 import opsRoutes from '../ops/routes.js'
 
@@ -41,16 +25,19 @@ const ssh = [
   {
     method: 'post',
     path: '/add-ssh',
+    middlewares: [sensitive('credential.add')],
     controller: addSSH
   },
   {
     method: 'post',
     path: '/update-ssh',
+    middlewares: [sensitive('credential.update')],
     controller: updateSSH
   },
   {
     method: 'delete',
     path: '/remove-ssh/:id',
+    middlewares: [sensitive('credential.remove')],
     controller: removeSSH
   },
   {
@@ -62,11 +49,6 @@ const ssh = [
     method: 'post',
     path: '/decrypt-private-key',
     controller: decryptPrivateKey
-  },
-  {
-    method: 'get',
-    path: '/get-rdp-token',
-    controller: getRdpToken
   }
 ]
 const host = [
@@ -98,6 +80,7 @@ const host = [
   {
     method: 'post',
     path: '/host-remove',
+    middlewares: [sensitive('host.remove')],
     controller: removeHost
   },
   {
@@ -145,6 +128,7 @@ const user = [
   {
     method: 'post',
     path: '/mfa2-enable',
+    middlewares: [sensitive('mfa.enable')],
     controller: enableMFA2
   },
   {
@@ -162,6 +146,7 @@ const notify = [
   {
     method: 'put',
     path: '/notify-config',
+    middlewares: [sensitive('notify.config_update')],
     controller: updateNotifyConfig
   },
   {
@@ -255,24 +240,6 @@ const scriptGroup = [
   }
 ]
 
-const onekey = [
-  {
-    method: 'get',
-    path: '/onekey/:id/output',
-    controller: getOnekeyRecordOutput
-  },
-  {
-    method: 'get',
-    path: '/onekey',
-    controller: getOnekeyRecord
-  },
-  {
-    method: 'post',
-    path: '/onekey',
-    controller: removeOnekeyRecord
-  }
-]
-
 const log = [
   {
     method: 'get',
@@ -309,97 +276,6 @@ const ipAccess = [
   }
 ]
 
-const aiConfig = [
-  {
-    method: 'get',
-    path: '/ai-config',
-    controller: getAIConfig
-  },
-  {
-    method: 'post',
-    path: '/ai-config',
-    controller: saveAIConfig
-  },
-  {
-    method: 'patch',
-    path: '/ai-config/preferences',
-    controller: updateAIPreferences
-  },
-  {
-    method: 'post',
-    path: '/ai-models',
-    controller: getAIModels
-  },
-  {
-    method: 'get',
-    path: '/agent-sessions',
-    controller: getAgentSessions
-  },
-  {
-    method: 'delete',
-    path: '/agent-sessions',
-    controller: clearAgentSessions
-  },
-  {
-    method: 'get',
-    path: '/agent-sessions/:id',
-    controller: getAgentSessionDetail
-  },
-  {
-    method: 'put',
-    path: '/agent-sessions/:id',
-    controller: updateAgentSession
-  },
-  {
-    method: 'post',
-    path: '/agent-sessions/:id/fork',
-    controller: forkAgentSession
-  },
-  {
-    method: 'put',
-    path: '/agent-sessions/:id/messages/:turnIndex',
-    controller: editAgentSessionMessage
-  },
-  {
-    method: 'delete',
-    path: '/agent-sessions/:id',
-    controller: removeAgentSession
-  }
-]
-
-const agentMcp = [
-  {
-    method: 'get',
-    path: '/agent/mcp-servers',
-    controller: getAgentMcpServers
-  },
-  {
-    method: 'post',
-    path: '/agent/mcp-servers',
-    controller: addAgentMcpServer
-  },
-  {
-    method: 'post',
-    path: '/agent/mcp-servers/test-connection',
-    controller: testAgentMcpConnection
-  },
-  {
-    method: 'put',
-    path: '/agent/mcp-servers/:id',
-    controller: editAgentMcpServer
-  },
-  {
-    method: 'delete',
-    path: '/agent/mcp-servers/:id',
-    controller: removeAgentMcpServer
-  },
-  {
-    method: 'post',
-    path: '/agent/mcp-servers/:id/discover',
-    controller: discoverAgentMcpServer
-  }
-]
-
 const proxy = [
   {
     method: 'get',
@@ -409,16 +285,19 @@ const proxy = [
   {
     method: 'post',
     path: '/proxy',
+    middlewares: [sensitive('proxy.add')],
     controller: addProxy
   },
   {
     method: 'put',
     path: '/proxy/:id',
+    middlewares: [sensitive('proxy.update')],
     controller: updateProxy
   },
   {
     method: 'delete',
     path: '/proxy/:id',
+    middlewares: [sensitive('proxy.remove')],
     controller: removeProxy
   }
 ]
@@ -454,28 +333,6 @@ const terminal = [
   }
 ]
 
-const native = [
-  { method: 'post', path: '/native/rdp-connection', controller: getNativeRdpConnection },
-  {
-    method: 'post',
-    path: '/native/ssh-connection',
-    controller: getNativeSshConnection
-  }
-]
-
-const scheduledTasks = [
-  { method: 'get', path: '/scheduled-tasks', controller: getScheduledTasks },
-  { method: 'post', path: '/scheduled-tasks', controller: addScheduledTask },
-  { method: 'get', path: '/scheduled-tasks/:id', controller: getScheduledTaskDetail },
-  { method: 'put', path: '/scheduled-tasks/:id', controller: editScheduledTask },
-  { method: 'delete', path: '/scheduled-tasks/:id', controller: removeScheduledTask },
-  { method: 'post', path: '/scheduled-tasks/:id/run', controller: runScheduledTaskNow },
-  { method: 'get', path: '/scheduled-task-runs', controller: getScheduledTaskRuns },
-  { method: 'delete', path: '/scheduled-task-runs', controller: clearScheduledTaskRunsController },
-  { method: 'get', path: '/scheduled-task-runs/:id', controller: getScheduledTaskRunDetail },
-  { method: 'post', path: '/scheduled-task-runs/:id/stop', controller: stopScheduledTaskRunController }
-]
-
 const sftp = [
   {
     method: 'get',
@@ -486,9 +343,7 @@ const sftp = [
   { method: 'delete', path: '/sftp/favorites/:hostId', controller: removeSftpFavorite }
 ]
 
-// Server Ops Center: 以下 EasyNode 功能不纳入 V1（AI、RDP、定时任务、原生 App、旧版一键指令）；Plus 授权体系已整体移除
-const DISABLED_PATHS = new Set(['/get-rdp-token'])
-const disabledGroups = [aiConfig, agentMcp, scheduledTasks, native, onekey]
+// Server Ops Center: 已移除 EasyNode 的 AI 助手、MCP、RDP、定时任务、原生 App、旧版一键指令与 Plus 授权体系
 const extraRoutes = [
   { method: 'get', path: '/user/profile', controller: getProfile }
 ]
@@ -508,8 +363,6 @@ const enabledRoutes = [].concat(
   serverListConfig,
   terminal,
   sftp
-).filter(item => !DISABLED_PATHS.has(item.path))
-
-void disabledGroups
+)
 
 export default [].concat(enabledRoutes, extraRoutes, opsRoutes)

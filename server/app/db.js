@@ -114,19 +114,11 @@ async function initNotifyDB() {
     'type': 'host_login',
     'desc': '服务器登录提醒',
     'sw': false
-  }, {
-    'type': 'onekey_complete',
-    'desc': '批量指令执行完成提醒',
-    'sw': false
-  }, {
+    }, {
     'type': 'host_expired',
     'desc': '服务器到期提醒',
     'sw': false
-  }, {
-    'type': 'scheduled_task_execution',
-    'desc': '定时任务执行通知',
-    'sw': false
-  }]
+    }]
   const existing = await notifyDB.findAsync({})
   const existingTypes = new Set(existing.map(item => item.type))
   const missing = defaultData.filter(item => !existingTypes.has(item.type))

@@ -1,12 +1,8 @@
-import path, { dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
 import { RSADecryptAsync, AESEncryptAsync, AESDecryptAsync } from '../utils/encrypt.js'
 import { HostListDB, CredentialsDB } from '../utils/db-class.js'
-import decryptAndExecuteAsync from '../utils/decrypt-file.js'
 const hostListDB = new HostListDB().getInstance()
 const credentialsDB = new CredentialsDB().getInstance()
-const currentDir = dirname(fileURLToPath(import.meta.url))
 
 async function getSSHList({ res }) {
   let data = await credentialsDB.findAsync({})
@@ -121,14 +117,6 @@ const decryptPrivateKey = async ({ res, request }) => {
   }
 }
 
-const getRdpToken = async ({ res, request }) => {
-  let { genRdpToken } = (await decryptAndExecuteAsync(path.join(currentDir, 'plus.js'))) || {}
-  if (genRdpToken) {
-    await genRdpToken({ res, request })
-  } else {
-    return res.fail({ data: false, msg: 'Plus专属功能，无法获取RDP Token!' })
-  }
-}
 
 export {
   getSSHList,
@@ -136,6 +124,5 @@ export {
   updateSSH,
   removeSSH,
   getCommand,
-  decryptPrivateKey,
-  getRdpToken
+  decryptPrivateKey
 }

@@ -50,9 +50,7 @@ const useStore = defineStore('global', {
         hostGroupCascader: false
       },
       ...(localStorage.getItem('menuSetting') ? JSON.parse(localStorage.getItem('menuSetting')) : {})
-    },
-    aiConfig: { ui: { petEnabled: true } },
-    aiConfigLoaded: false
+    }
   }),
   getters: {
     orderedHostSections(state) {
@@ -132,39 +130,6 @@ const useStore = defineStore('global', {
           localStorage.removeItem('host_table_sort')
         }
       }
-    },
-    async getAIConfig() {
-      try {
-        const { data: aiConfig = {} } = await $api.getAIConfig()
-        this.$patch({
-          aiConfig: {
-            ...aiConfig,
-            ui: {
-              ...(aiConfig.ui || {}),
-              petEnabled: aiConfig.ui?.petEnabled !== false
-            }
-          }
-        })
-      } catch (error) {
-        console.warn('获取 AI 配置失败:', error.message)
-        this.$patch({ aiConfig: { ...this.aiConfig, ui: { ...this.aiConfig.ui, petEnabled: true } } })
-      } finally {
-        this.$patch({ aiConfigLoaded: true })
-      }
-    },
-    async setAIPreferences(preferences = {}) {
-      const nextPreferences = {
-        ...this.aiConfig.ui,
-        ...preferences
-      }
-      const { data = {} } = await $api.updateAIPreferences(nextPreferences)
-      this.$patch({
-        aiConfig: {
-          ...this.aiConfig,
-          ui: { ...nextPreferences, ...data }
-        }
-      })
-      return this.aiConfig.ui
     },
     async getSSHList() {
       const { data: sshList } = await $api.getSSHList()

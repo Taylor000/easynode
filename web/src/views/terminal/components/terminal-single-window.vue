@@ -141,7 +141,7 @@ const containerRef = ref(null)
 const { proxy: { $message } } = getCurrentInstance()
 const { showMenu } = useContextMenu()
 
-const emit = defineEmits(['close-terminal', 'terminal-input', 'reset-long-press', 'suspend-terminal', 'terminal-ai-input', 'terminal-focus', 'terminal-target',])
+const emit = defineEmits(['close-terminal', 'terminal-input', 'reset-long-press', 'suspend-terminal', 'terminal-focus', 'terminal-target',])
 
 // 响应式数据
 const focusedTerminalKey = ref(null)

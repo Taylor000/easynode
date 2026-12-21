@@ -25,7 +25,7 @@
         <el-input
           v-model.trim="noticeConfig.sct.sendKey"
           clearable
-          placeholder="SCT******"
+          :placeholder="isSet('sct.sendKey') ? '已设置（留空不修改）' : 'SCT******'"
           autocomplete="off"
           class="input"
         />
@@ -102,7 +102,7 @@
           clearable
           type="password"
           show-password
-          placeholder="SMTP 授权码/密码"
+          :placeholder="isSet('email.pass') ? '已设置（留空不修改）' : 'SMTP 授权码/密码'"
           autocomplete="off"
           class="input"
         />
@@ -123,7 +123,7 @@
         <el-input
           v-model.trim="noticeConfig.tg.token"
           clearable
-          placeholder="Telegram Token"
+          :placeholder="isSet('tg.token') ? '已设置（留空不修改）' : 'Telegram Token'"
           autocomplete="off"
           class="input"
         />
@@ -145,7 +145,7 @@
         <el-input
           v-model.trim="noticeConfig.webhook.url"
           clearable
-          placeholder="https://example.com/webhook"
+          :placeholder="isSet('webhook.url') ? '已设置（留空不修改）' : 'https://example.com/webhook'"
           autocomplete="off"
           class="input"
         />
@@ -170,7 +170,7 @@
           v-model="noticeConfig.webhook.headers"
           type="textarea"
           :rows="2"
-          placeholder="JSON 格式，可选。例如：{&quot;Authorization&quot;: &quot;Bearer xxx&quot;}"
+          :placeholder="isSet('webhook.headers') ? '已设置（留空不修改）' : 'JSON 格式，可选。例如：{&quot;Authorization&quot;: &quot;Bearer xxx&quot;}'"
           autocomplete="off"
           class="input"
         />
@@ -255,13 +255,15 @@ const noticeTypeList = ref([
   },
 ])
 const formRef = ref(null)
-const rules = reactive({
-  'sct.sendKey': { required: true, message: '需输入sendKey', trigger: 'change' },
+// 密钥类字段由服务端打码返回；已设置时允许留空（服务端沿用原值）
+const isSet = (key) => Boolean(noticeConfig.value?.secretsSet?.[key])
+const rules = computed(() => ({
+  'sct.sendKey': { required: !isSet('sct.sendKey'), message: '需输入sendKey', trigger: 'change' },
   'email.service': { required: true, message: '需输入邮箱提供商', trigger: 'change' },
   'email.host': { required: true, message: '需输入SMTP服务器地址', trigger: 'change' },
   'email.user': { required: true, type: 'email', message: '需输入邮箱', trigger: 'change' },
-  'email.pass': { required: true, message: '需输入邮箱SMTP授权码', trigger: 'change' },
-  'tg.token': { required: true, message: '需输入Telegram Token', trigger: 'change' },
+  'email.pass': { required: !isSet('email.pass'), message: '需输入邮箱SMTP授权码', trigger: 'change' },
+  'tg.token': { required: !isSet('tg.token'), message: '需输入Telegram Token', trigger: 'change' },
   'tg.chatId': [
     { required: true, message: '需输入Telegram ChatId', trigger: 'change' },
     {
@@ -271,10 +273,10 @@ const rules = reactive({
     },
   ],
   'webhook.url': [
-    { required: true, message: '需输入Webhook URL', trigger: 'change' },
+    { required: !isSet('webhook.url'), message: '需输入Webhook URL', trigger: 'change' },
     { type: 'url', message: '请输入有效的URL', trigger: 'change' },
   ]
-})
+}))
 
 // 邮箱模式切换时初始化默认值
 const handleEmailModeChange = (useCustom) => {
@@ -331,6 +333,7 @@ const handleSave = () => {
     try {
       loading.value = true
       await $api.updateNotifyConfig({ noticeConfig: { ...noticeConfig.value } })
+      getNotifyConfig() // 刷新「已设置」状态并清空已提交的密钥输入
       // $message.success('保存成功')
       $notification.success({
         title: '测试通过 | 保存成功',

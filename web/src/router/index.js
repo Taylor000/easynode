@@ -19,14 +19,6 @@ import OpsAudit from '@views/ops/audit.vue'
 import OpsSettings from '@views/ops/settings.vue'
 import ChangePassword from '@views/ops/change-password.vue'
 
-// const Login = () => import('@views/login/index.vue')
-// const Container = () => import('@views/index.vue')
-// const Server = () => import('@views/server/index.vue')
-// const Terminal = () => import('@views/terminal/index.vue')
-// const Credentials = () => import('@views/credentials/index.vue')
-// const Onekey = () => import('@views/onekey/index.vue')
-// const Scripts = () => import('@views/scripts/index.vue')
-// const Setting = () => import('@views/setting/index.vue')
 
 const routes = [
   { path: '/login', component: Login },

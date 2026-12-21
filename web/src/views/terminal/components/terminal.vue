@@ -78,7 +78,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['inputCommand', 'reset-long-press', 'tab-focus', 'sync-path-to-sftp', 'request-suspend', 'terminal-ai-input',])
+const emit = defineEmits(['inputCommand', 'reset-long-press', 'tab-focus', 'sync-path-to-sftp', 'request-suspend',])
 
 const socket = shallowRef(null)
 const aiCommandRequests = new Map()
@@ -655,13 +655,6 @@ const syncPathToSftp = () => {
 
 const handleRightClick = async (e, selectedText) => {
   const str = selectedText ?? getTerminalSelectionText(term.value)
-  const sendToAI = str ? {
-    label: '发送到AI会话',
-    onClick: () => {
-      emit('terminal-ai-input', `\`\`\`shell\n${ str }\n\`\`\`\n`)
-      term.value.clearSelection()
-    }
-  } : null
   const search = {
     label: '查找',
     onClick: () => {
@@ -831,7 +824,6 @@ const handleRightClick = async (e, selectedText) => {
   } : null
 
   const menu = [
-    sendToAI,
     copySelection,
     paste,
     pasteSelection,

@@ -9,10 +9,6 @@ const testFiles = [
   'test-terminal-workspace.js',
   'test-terminal-appearance.mjs',
   'test-terminal-links.mjs',
-  'test-agent-messages.js',
-  'test-agent-session.js',
-  'test-panel-batch-preview.js',
-  'test-sticky-bottom.js',
   'test-host-sort.js',
   'test-ip-access.js',
   'test-order.js'

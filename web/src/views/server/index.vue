@@ -301,15 +301,7 @@ const handleBatchConnect = () => {
   if (!selectHosts.value.length) return $message.warning('请选择要批量操作的实例')
   let ids = selectHosts.value.filter(item => item.isConfig).map(item => item.id)
   if (!ids.length) return $message.warning('所选实例未配置ssh连接信息')
-  // $router.push({ path: '/terminal', query: { hostIds: ids.join(',') } })
-  if (selectHosts.value.every(item => item.connectType === 'rdp')) {
-    $router.push({ path: '/rdp', query: { hostIds: ids.join(',') } })
-  } else if (selectHosts.value.every(item => !item.connectType || item.connectType === 'ssh')) {
-    $router.push({ path: '/terminal', query: { hostIds: ids.join(',') } })
-  } else {
-    $message.warning('所选实例包含rdp和ssh连接信息,请选择同一终端类型进行批量连接')
-    return
-  }
+  $router.push({ path: '/terminal', query: { hostIds: ids.join(',') } })
   if (ids.length < selectHosts.value.length) $message.warning('部分实例未配置ssh连接信息,已忽略')
 }
 

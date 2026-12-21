@@ -12,7 +12,9 @@ const SENSITIVE_BODY_KEYS = [
   'oldloginname', 'oldpwd', 'newloginname', 'newpwd',
   'loginname', 'ciphertext', 'jwtexpires', 'mfa2token',
   'encryptedkey', 'privatekey', 'passphrase', 'secret', 'authorization',
-  'secrets', 'apikey', 'api_key', 'opensshkeypassword', 'tempkey', 'newpassword', 'currentpassword'
+  'secrets', 'apikey', 'api_key', 'opensshkeypassword', 'tempkey', 'newpassword', 'currentpassword',
+  // 通知渠道：SMTP 密码、Server酱 SendKey、Webhook 地址与请求头（可能含令牌）
+  'pass', 'sendkey', 'url', 'headers'
 ]
 
 const MAX_BODY_LOG_LEN = 1000 // 请求 body 最多记录长度

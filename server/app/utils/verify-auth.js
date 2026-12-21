@@ -69,6 +69,19 @@ const verifyAuthSync = async (token, session) => {
   }
 }
 
+// 仅凭 session Cookie 判断登录态（用于浏览器直接下载等无法附带 token 头的请求）。
+// Cookie 为 httpOnly + SameSite=Strict，第三方页面无法读取或跨站携带。
+const verifySessionCookie = async (session) => {
+  if (!session || typeof session !== 'string') return false
+  const rec = await sessionDB.findOneAsync({ session })
+  if (!rec || rec.revoked !== false || rec.expireAt < Date.now()) return false
+  const idleMs = (Number(getSetting('session.idleMin')) || 120) * 60 * 1000
+  const last = sessionLastSeen.get(session)
+  if (last && Date.now() - last > idleMs) return false
+  const { mustChangePassword } = await keyDB.findOneAsync({})
+  return !mustChangePassword
+}
+
 const verifyWsAuthSync = async (socket, next) => {
   const requestIP = getClientIP(socket.conn.remoteAddress, socket.handshake.headers['x-forwarded-for'])
   // console.log('ws terminal requestIP:', requestIP)
@@ -103,6 +116,8 @@ const verifyWsAuthSync = async (socket, next) => {
     logger.warn('ws终端连接身份验证失败, code:', code)
     return next(new Error('Authentication Failed'))
   }
+  const { mustChangePassword } = await keyDB.findOneAsync({})
+  if (mustChangePassword) return next(new Error('Must change password'))
   socket.data.authSession = session
   // console.log('🤓 ws terminal auth success')
   next()
@@ -112,5 +127,6 @@ export {
   enumLoginCode,
   verifyAuthSync,
   verifyWsAuthSync,
+  verifySessionCookie,
   parseCookies
 }

@@ -62,23 +62,8 @@ const { proxy: { $router, $store, $message } } = getCurrentInstance()
 
 const user = computed(() => $store.user)
 const isDark = computed(() => $store.isDark)
-const aiEntryEnabled = computed(() => $store.aiConfig.ui?.petEnabled !== false)
-const savingAIPreferences = ref(false)
-
 function toggleTheme() {
   $store.setTheme(!isDark.value)
-}
-
-async function toggleAIEntry() {
-  if (savingAIPreferences.value) return
-  savingAIPreferences.value = true
-  try {
-    await $store.setAIPreferences({ petEnabled: !aiEntryEnabled.value })
-  } catch (error) {
-    $message.error(error.message || '保存 AI 助手显示设置失败')
-  } finally {
-    savingAIPreferences.value = false
-  }
 }
 
 async function handleLogout() {

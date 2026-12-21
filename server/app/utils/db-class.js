@@ -9,20 +9,13 @@ import {
   scriptsDBPath,
   scriptGroupDBPath,
   orderDBPath,
-  onekeyDBPath,
-  plusDBPath,
-  aiConfigDBPath,
-  agentSessionDBPath,
-  agentMcpServerDBPath,
   favoriteSftpDBPath,
   proxyDBPath,
   fileTransferDBPath,
   terminalConfigDBPath,
   serverListDBPath,
   sessionDBPath,
-  terminalSessionDBPath,
-  scheduledTaskDBPath,
-  scheduledTaskRunDBPath
+  terminalSessionDBPath
 } from '../config/index.js'
 
 export class KeyDB {
@@ -131,62 +124,6 @@ export class OrderDB {
   }
 }
 
-export class OnekeyDB {
-  constructor() {
-    if (!OnekeyDB.instance) {
-      OnekeyDB.instance = new Datastore({ filename: onekeyDBPath, autoload: true })
-      // OnekeyDB.instance.setAutocompactionInterval(5000)
-    }
-  }
-  getInstance() {
-    return OnekeyDB.instance
-  }
-}
-
-export class PlusDB {
-  constructor() {
-    if (!PlusDB.instance) {
-      PlusDB.instance = new Datastore({ filename: plusDBPath, autoload: true })
-    }
-  }
-  getInstance() {
-    return PlusDB.instance
-  }
-}
-
-export class AIConfigDB {
-  constructor() {
-    if (!AIConfigDB.instance) {
-      AIConfigDB.instance = new Datastore({ filename: aiConfigDBPath, autoload: true })
-    }
-  }
-  getInstance() {
-    return AIConfigDB.instance
-  }
-}
-
-export class AgentSessionDB {
-  constructor() {
-    if (!AgentSessionDB.instance) {
-      AgentSessionDB.instance = new Datastore({ filename: agentSessionDBPath, autoload: true })
-    }
-  }
-  getInstance() {
-    return AgentSessionDB.instance
-  }
-}
-
-export class AgentMcpServerDB {
-  constructor() {
-    if (!AgentMcpServerDB.instance) {
-      AgentMcpServerDB.instance = new Datastore({ filename: agentMcpServerDBPath, autoload: true })
-    }
-  }
-  getInstance() {
-    return AgentMcpServerDB.instance
-  }
-}
-
 export class FavoriteSftpDB {
   constructor() {
     if (!FavoriteSftpDB.instance) {
@@ -264,24 +201,3 @@ export class TerminalSessionDB {
   }
 }
 
-export class ScheduledTaskDB {
-  constructor() {
-    if (!ScheduledTaskDB.instance) {
-      ScheduledTaskDB.instance = new Datastore({ filename: scheduledTaskDBPath, autoload: true })
-    }
-  }
-  getInstance() {
-    return ScheduledTaskDB.instance
-  }
-}
-
-export class ScheduledTaskRunDB {
-  constructor() {
-    if (!ScheduledTaskRunDB.instance) {
-      ScheduledTaskRunDB.instance = new Datastore({ filename: scheduledTaskRunDBPath, autoload: true })
-    }
-  }
-  getInstance() {
-    return ScheduledTaskRunDB.instance
-  }
-}

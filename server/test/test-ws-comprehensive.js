@@ -9,7 +9,6 @@ const SOCKET_PATHS = [
   '/terminal',
   '/sftp-v2',
   '/docker',
-  '/onekey',
   '/server-status',
   '/file-transfer'
 ]

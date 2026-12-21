@@ -7,12 +7,8 @@ const serverDirectory = resolve(testDirectory, '..')
 
 const suites = {
   default: [
-    'test-native-rdp-payload.js',
     'test-terminal-lifecycle.js',
-    'test-scheduled-tasks.js',
     'test-order-service.js',
-    'test-onekey-execution.js',
-    'test-onekey-records.js',
     'test-terminal-settings.js',
     'test-login-attempt-limiter.js',
     'test-login-ip-async.js',
@@ -28,7 +24,6 @@ const suites = {
     'test-ws-comprehensive.js'
   ],
   security: [
-    'test-native-rdp-payload.js',
     'test-login-attempt-limiter.js',
     'test-login-ip-async.js',
     'test-auth-session.js',
@@ -40,21 +35,6 @@ const suites = {
   ],
   api: ['test-rest-api-auth.js'],
   ws: ['test-terminal-lifecycle.js', 'test-ws-comprehensive.js'],
-  mobile: ['test-mobile-crypto.js', 'test-mobile-ssh-payload.js'],
-  ai: [
-    'test-scheduled-tasks.js',
-    'test-ai-config.js',
-    'test-ai-session-run-lock.js',
-    'test-ai-socket-mode.js',
-    'test-ai-safety.js',
-    'test-ai-session.js',
-    'test-ai-compaction.js',
-    'test-ai-access.js',
-    'test-ai-global-runtime.js',
-    'test-ai-panel-batch.js',
-    'test-ai-data.js',
-    'test-ai-mcp.js'
-  ]
 }
 
 const suiteName = process.argv[2] || 'default'
