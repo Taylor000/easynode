@@ -169,41 +169,31 @@ const scriptGroupVisible = ref(false)
 const isClearContent = ref(false)
 const editorUseBase64 = ref(false)
 
-const isPlusActive = computed(() => $store.isPlusActive)
 const scriptGroupList = computed(() => $store.scriptGroupList || [])
 const scriptList = computed(() => $store.scriptList || [])
-
-const gotoPlusPage = () => {
-  router.push('/setting?tabKey=plus')
-}
 
 const filteredScripts = computed(() => {
   return scriptList.value.filter(script => script.group === activeGroup.value)
 })
 
 const handleSelectGroup = (group) => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   activeGroup.value = group.id
 }
 
 const handleExecScript = (script) => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   emit('exec-command', { command: script.command, useBase64: script.useBase64 || false })
 }
 
 const handleEditScript = (script) => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   editScriptData.value = script
   scriptEditVisible.value = true
 }
 
 const handleSendToEditor = (script) => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   scriptContent.value = script.command
 }
 
 const handleSendToTerminal = () => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   emit('exec-command', { command: scriptContent.value, useBase64: editorUseBase64.value })
   if (isClearContent.value) {
     scriptContent.value = ''
@@ -215,23 +205,19 @@ const handleSendClearContent = () => {
 }
 
 const handleAddScript = () => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   editScriptData.value = null
   scriptEditVisible.value = true
 }
 
 const handleScriptEditSuccess = () => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   editScriptData.value = null
 }
 
 const handleShowGroupManage = () => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   scriptGroupVisible.value = true
 }
 
 const handleGroupDeleted = (deletedGroupId) => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   if (deletedGroupId === activeGroup.value) {
     // 如果删除的是当前选中的分组，切换到第一个分组
     if (scriptGroupList.value.length) {
@@ -241,7 +227,6 @@ const handleGroupDeleted = (deletedGroupId) => {
 }
 
 const handleSaveAsScript = () => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   if (!scriptContent.value) {
     return $message.warning('请先输入脚本内容')
   }

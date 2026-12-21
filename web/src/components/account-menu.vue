@@ -62,16 +62,11 @@ const { proxy: { $router, $store, $message } } = getCurrentInstance()
 
 const user = computed(() => $store.user)
 const isDark = computed(() => $store.isDark)
-const isPlusActive = computed(() => $store.isPlusActive)
 const aiEntryEnabled = computed(() => $store.aiConfig.ui?.petEnabled !== false)
 const savingAIPreferences = ref(false)
 
 function toggleTheme() {
   $store.setTheme(!isDark.value)
-}
-
-function gotoPlusPage() {
-  $router.push('/setting?tabKey=plus')
 }
 
 async function toggleAIEntry() {
@@ -160,16 +155,7 @@ async function handleLogout() {
     font-size: 18px;
   }
 
-  .plus_entry {
-    position: relative;
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-  }
 
-  .plus_icon {
-    width: 34px;
-  }
 
   .discount_badge {
     position: absolute;

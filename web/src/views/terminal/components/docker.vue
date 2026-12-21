@@ -5,7 +5,6 @@
     <div class="top_toolbar">
       <div class="left_tools">
         <el-checkbox
-          v-if="isPlusActive"
           v-model="checkAll"
           :indeterminate="isIndeterminate"
           class="select_all_checkbox"
@@ -112,7 +111,6 @@
             <div class="card_header">
               <div class="header_left">
                 <el-checkbox
-                  v-if="isPlusActive"
                   :model-value="isSelected(row)"
                   @change="() => toggleSelection(row)"
                 />
@@ -286,7 +284,6 @@ const batchOperating = ref(false)
 const batchProgress = ref({ current: 0, total: 0, action: '' }) // 批量操作进度
 const hostId = computed(() => props.hostId)
 const containerName = computed(() => `${ currentContainer.value?.name }.log(自动刷新)` || '')
-const isPlusActive = computed(() => $store.isPlusActive)
 
 // 全选相关计算属性
 const checkAll = computed({
@@ -307,7 +304,7 @@ watch(() => props.visible, (newVal) => {
     refreshDockerContainers(false, 0)
     if (!refreshInterval.value) {
       refreshInterval.value = setInterval(() => {
-        if (socket.value && socket.value.connected && isPlusActive.value && !loading.value && selectedContainers.value.length === 0) {
+        if (socket.value && socket.value.connected && !loading.value && selectedContainers.value.length === 0) {
           socket.value.emit('docker_get_containers_data')
         }
       }, 3500)
@@ -328,23 +325,6 @@ watch(() => showLogsDialog.value, (newVal) => {
   }
 })
 
-watch(() => isPlusActive.value, (newVal) => {
-  if (!newVal) {
-    dockerContainers.value = [{
-      'id': 'c36daaaa5cbaa3',
-      'name': 'easynode',
-      'image': 'chaoszhu/easynode:latest',
-      'status': 'running',
-      'ports': [
-        '0.0.0.0:8082->8082/tcp',
-      ],
-      'createdAt': new Date().toLocaleString(),
-      'uptime': '49 minutes'
-    },]
-  }
-}, {
-  immediate: true
-})
 
 // 根据状态返回对应的类型
 const getStatusType = (status) => {
@@ -361,7 +341,6 @@ const getStatusType = (status) => {
 }
 
 const connectDocker = () => {
-  if (!isPlusActive.value) return $message.warning('此功能仅限PLUS版使用')
   socket.value = generateSocketInstance('/docker')
   socket.value.on('connect', () => {
     console.log('/docker socket已连接：', hostId.value)
@@ -409,10 +388,6 @@ const connectDocker = () => {
     socket.value.on('docker_connect_fail', () => {
       console.error('docker_connect_fail')
       dockerServerErr.value = true
-      loading.value = false
-    })
-    socket.value.on('docker_not_plus', () => {
-      console.warn('docker_not_plus')
       loading.value = false
     })
   })

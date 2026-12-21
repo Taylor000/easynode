@@ -126,7 +126,6 @@ const keywordHighlight = computed(() => terminalSettings.value.highlighting.enab
 const customHighlightRules = computed(() => resolveHighlightRules(terminalSettings.value.highlighting))
 const highlightDebugMode = computed(() => terminalSettings.value.highlighting.debugMode)
 const autoShowContextMenu = computed(() => terminalSettings.value.behavior.autoShowContextMenu)
-const isPlusActive = computed(() => $store.isPlusActive)
 const isLongPressCtrl = computed(() => props.longPressCtrl)
 const isLongPressAlt = computed(() => props.longPressAlt)
 
@@ -295,7 +294,6 @@ const connectIO = () => {
 
   onSocketEvent('output', (str) => {
     if (tempPathSyncCallback.value) tempPathSyncCallback.value(str)
-    if (props.isSingleWindow && !isPlusActive.value) return
     writeTerminalOutput(str)
   })
 
@@ -591,21 +589,6 @@ const handleSelectionComplete = (e, text) => {
   if (autoShowContextMenu.value) handleRightClick(e, text)
 }
 
-const plusTips = () => {
-  if (!isPlusActive.value) {
-    // $message.warning('Plus功能未激活')
-    $messageBox.confirm('Plus功能未激活', 'Warning', {
-      confirmButtonText: '前往设置',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
-      .then(async () => {
-        $router.push('/setting?tabKey=plus')
-      })
-    return false
-  }
-  return true
-}
 
 const syncPathToSftp = () => {
   if (curStatus.value !== CONNECT_SUCCESS) {
@@ -737,7 +720,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: `登录: docker exec -it ${ str } sh \n`,
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand(`docker exec -it ${ str } sh \n`)
         }
@@ -745,7 +727,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: `停止: docker stop ${ str }`,
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand(`docker stop ${ str } \n`)
         }
@@ -753,7 +734,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: `重启: docker restart ${ str }`,
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand(`docker restart ${ str } \n`)
         }
@@ -761,7 +741,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: `删除: docker rm -f ${ str }`,
         onClick: () => {
-          if (!plusTips()) return
           $messageBox.confirm(`确认删除该容器：${ str }`, 'Warning', {
             confirmButtonText: '确定',
             cancelButtonText: '取消',
@@ -776,7 +755,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: `日志: docker logs -f ${ str }`,
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand(`docker logs --tail=500 -f ${ str }`)
         }
@@ -794,7 +772,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: '启动: docker compose up -d',
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand('docker compose up -d')
         }
@@ -802,7 +779,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: '停止并删除: docker compose down',
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand('docker compose down')
         }
@@ -810,7 +786,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: '重启: docker compose restart',
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand('docker compose restart')
         }
@@ -818,7 +793,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: '查看日志: docker compose logs -f',
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand('docker compose logs -f')
         }
@@ -826,7 +800,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: '拉取新镜像: docker compose pull',
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand('docker compose pull')
         }
@@ -834,7 +807,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: '重建: docker compose up -d --force-recreate',
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand('docker compose up -d --force-recreate')
         }
@@ -842,7 +814,6 @@ const handleRightClick = async (e, selectedText) => {
       {
         label: '升级镜像: pull && down && up -d',
         onClick: () => {
-          if (!plusTips()) return
           focusTab()
           inputCommand('docker compose pull && docker compose down && docker compose up -d')
         }
@@ -967,7 +938,6 @@ onBeforeUnmount(() => {
 
 // 挂起终端
 const suspendTerminal = () => {
-  if (!plusTips()) return
   return new Promise((resolve) => {
     if (!sessionId.value) {
       $message.warning('会话未建立，无法挂起')

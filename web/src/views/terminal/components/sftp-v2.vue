@@ -860,7 +860,6 @@ const imagePreviewConfig = ref({
 })
 
 const hasDownloadTasks = computed(() => downloadTasks.value.size > 0)
-const isPlusActive = computed(() => $store.isPlusActive)
 
 // 计算属性：正在进行的下载任务列表
 const activeDownloadTasks = computed(() => {
@@ -2199,7 +2198,6 @@ const handleDecompress = (row) => {
 }
 
 const handleDockerComposeAction = (row, action) => {
-  if (!isPlusActive.value) return $message.warning('该功能仅限 Plus 版用户使用')
   // 构建文件的完整路径
   let fullPath
   const currentPathValue = currentPath.value

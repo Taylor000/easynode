@@ -204,7 +204,6 @@
         :terminal-instances="terminalInstances"
         :active="isSingleWindowMode"
         :is-sync-all-session="isSyncAllSession"
-        :is-plus-active="isPlusActive"
         :long-press-ctrl="longPressCtrl"
         :long-press-alt="longPressAlt"
         :layout-mode="layoutMode"
@@ -806,7 +805,6 @@ const getSplitContainerClass = (tabKey) => {
   return 'single_split'
 }
 
-const isPlusActive = computed(() => $store.isPlusActive)
 const hostList = computed(() => {
   if (!Array.isArray($store.hostList)) return []
   return $store.hostList.filter(item => item.connectType !== 'rdp')

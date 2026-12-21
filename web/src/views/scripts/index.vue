@@ -36,15 +36,14 @@
             />
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item :icon="Upload" :disabled="!isPlusActive" @click="importVisible = true">
+                <el-dropdown-item :icon="Upload" @click="importVisible = true">
                   导入脚本
                 </el-dropdown-item>
-                <el-dropdown-item :icon="Download" :disabled="!isPlusActive" @click="handleExport">
+                <el-dropdown-item :icon="Download" @click="handleExport">
                   导出脚本
                 </el-dropdown-item>
                 <el-dropdown-item
                   :icon="FolderOpened"
-                  :disabled="!isPlusActive"
                   divided
                   @click="ScriptGroupVisible = true"
                 >
@@ -220,7 +219,6 @@ const handleBatchRemove = () => {
 const currentScript = ref({})
 
 const scriptList = computed(() => $store.scriptList)
-const isPlusActive = computed(() => $store.isPlusActive)
 
 const groupList = computed(() => $store.scriptGroupList || [])
 

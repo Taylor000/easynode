@@ -161,7 +161,6 @@ const proxyList = computed(() => {
   }
   return []
 })
-const isPlusActive = computed(() => $store.isPlusActive)
 
 // 表单数据
 const formData = reactive({

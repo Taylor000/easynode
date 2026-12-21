@@ -298,7 +298,6 @@ const handlePortChange = (port) => {
   }
 }
 
-const isPlusActive = computed(() => $store.isPlusActive)
 
 const handleSave = () => {
   formRef.value.validate(async (valid) => {

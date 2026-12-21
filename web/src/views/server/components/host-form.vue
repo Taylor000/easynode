@@ -470,7 +470,6 @@ const rules = computed(() => {
     tag: { required: false, type: 'array' }
   }
 })
-const isPlusActive = computed(() => $store.isPlusActive)
 
 const visible = computed({
   get: () => props.show,

@@ -2,7 +2,6 @@
   <div ref="containerRef" class="single_window_container">
     <TerminalWorkspaceBackground v-if="props.active" />
     <div
-      v-if="isPlusActive"
       class="terminal_panels_wrapper"
       :style="containerStyle"
       :class="{ 'scroll_mode': props.layoutMode === 'scroll' }"
@@ -87,8 +86,6 @@
         @mousedown="handleDividerMouseDown($event, divider)"
       />
     </div>
-    <div v-else class="not_plus_active_wrapper">
-    </div>
   </div>
 </template>
 
@@ -113,10 +110,6 @@ const props = defineProps({
   },
   active: { type: Boolean, default: true },
   isSyncAllSession: {
-    type: Boolean,
-    default: false
-  },
-  isPlusActive: {
     type: Boolean,
     default: false
   },
@@ -964,17 +957,6 @@ defineExpose({
   }
 }
 
-.not_plus_active_wrapper {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-image: url('@/assets/terminal/single-window.png');
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-}
 
 .terminal_panel {
   border: 2px solid transparent;

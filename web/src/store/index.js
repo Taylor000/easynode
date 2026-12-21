@@ -51,8 +51,6 @@ const useStore = defineStore('global', {
       },
       ...(localStorage.getItem('menuSetting') ? JSON.parse(localStorage.getItem('menuSetting')) : {})
     },
-    // Server Ops Center：已移除 Plus 授权体系，原 Plus 功能均为开源实现，全部开放
-    isPlusActive: true,
     aiConfig: { ui: { petEnabled: true } },
     aiConfigLoaded: false
   }),
