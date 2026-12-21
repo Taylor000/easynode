@@ -16,6 +16,10 @@ import { generateSelfSignedCert } from './utils/ssl-cert.js'
 
 const createServer = () => {
   const app = new Koa()
+  // 应用只监听 127.0.0.1，前面是宝塔 nginx（覆盖写入 X-Forwarded-Proto/For）。
+  // 信任代理头，Koa 才能识别 HTTPS，否则 COOKIE_SECURE=true 时登录写 Cookie 会报 "Cannot send secure cookie over unencrypted connection"
+  app.proxy = true
+  app.maxIpsCount = 1
 
   // 创建HTTP服务器
   const httpServer = http.createServer(app.callback())
