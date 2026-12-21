@@ -2,13 +2,13 @@
   <el-alert
     class="retention_tip"
     type="info"
-    title="登录记录默认保留 90 天，超过 90 天的记录将自动清理"
+    title="登录记录保留 30 天，超过 30 天自动清理"
     show-icon
     :closable="false"
   />
 
   <el-table v-loading="loading" :data="loginRecordList">
-    <el-table-column prop="ip" label="IP" />
+    <el-table-column prop="ip" label="IP" min-width="130" />
     <el-table-column
       prop="address"
       label="地点"
@@ -16,7 +16,7 @@
       show-overflow-tooltip
     >
       <template #default="scope">
-        <span style="letter-spacing: 2px;"> {{ scope.row.country }} {{ scope.row.city }} </span>
+        <span>{{ [scope.row.country, scope.row.city].filter(Boolean).join(' ') || '--' }}</span>
       </template>
     </el-table-column>
     <el-table-column
@@ -26,8 +26,8 @@
       show-overflow-tooltip
     >
       <template #default="scope">
-        <div style="letter-spacing: 2px;"> {{ scope.row.os }} </div>
-        <div style="letter-spacing: 2px;"> {{ scope.row.browser }} </div>
+        <div>{{ scope.row.browser }}</div>
+        <div class="muted_line">{{ scope.row.os }}</div>
         <el-tag
           v-if="scope.row.deviceId === deviceId"
           type="success"
@@ -103,8 +103,10 @@ const handleLookupLoginRecord = async () => {
       item.expireAt = dayjs(item.expireAt).format('YYYY-MM-DD HH:mm:ss')
       item.isExpired = dayjs().isAfter(dayjs(item.expireAt))
       const { agentInfo: { os, browser } } = item
-      item.browser = browser ? (browser.name + browser.version) : '--'
-      item.os = os ? (os.name + os.version) : '--'
+      // 「Chrome 120」「Linux」：缺失的部分不拼接（避免 undefined / NaN）
+      const fmt = (o) => [o?.name, o?.version].filter(Boolean).join(' ')
+      item.browser = fmt(browser) || '未知浏览器'
+      item.os = fmt(os) || '未知系统'
       return item
     })
   } finally {
@@ -156,5 +158,6 @@ onMounted(handleLookupLoginRecord)
 </script>
 
 <style lang="scss" scoped>
+.muted_line { font-size: 12px; color: var(--el-text-color-secondary); }
 .retention_tip { margin-bottom: 12px; }
 </style>

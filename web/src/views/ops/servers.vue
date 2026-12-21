@@ -56,7 +56,7 @@
       <el-table-column label="系统" min-width="120">
         <template #default="{ row }"><span class="small">{{ row.os ? `${ row.os.name || row.os.id }` : '--' }}</span><div class="muted small">{{ row.os?.arch || '' }}</div></template>
       </el-table-column>
-      <el-table-column label="" width="190" fixed="right">
+      <el-table-column label="" width="190" :fixed="isMobileScreen ? false : 'right'">
         <template #default="{ row }">
           <div @click.stop>
             <el-button size="small" :disabled="!readiness(row).ok" @click="$router.push({ path: '/terminal', query: { hostIds: row.id } })">终端</el-button>
@@ -288,7 +288,8 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onActivated } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import useMobileWidth from '@/composables/useMobileWidth'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import $api from '@/api'
 import PageHeader from './components/page-header.vue'
@@ -297,6 +298,8 @@ import { fmtTime, fmtAgo, pct, statusText, statusType } from './common.js'
 import { AESEncrypt, RSAEncrypt, randomStr } from '@/utils'
 
 const router = useRouter()
+const route = useRoute()
+const { isMobileScreen } = useMobileWidth()
 const list = ref([])
 const nodes = ref([])
 const loading = ref(false)
@@ -351,8 +354,17 @@ async function load() {
   loading.value = true
   try { list.value = (await $api.opsGet('/servers')).data } finally { loading.value = false }
 }
-onMounted(load)
-onActivated(load)
+// 从仪表盘跳转时直接打开对应向导：?open=batch（批量配置 SSH）/ ?open=trust（批量确认指纹）
+async function loadAndOpen() {
+  const open = route.query.open
+  if (open) router.replace({ query: { ...route.query, open: undefined } })
+  await load()
+  if (!open || bt.visible) return // onMounted 与 onActivated 首次会同时触发，只打开一次
+  if (open === 'batch' && list.value.length) openBatch()
+  else if (open === 'trust' && trustTargets.value.length) openTrust()
+}
+onMounted(loadAndOpen)
+onActivated(loadAndOpen)
 
 function openDetail(row, column) {
   if (column?.type === 'selection') return

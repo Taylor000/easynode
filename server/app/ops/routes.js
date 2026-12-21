@@ -353,7 +353,15 @@ export default [
   r('get', '/init/host/:hostId', (ctx) => init.listRuns(ctx.params.hostId)),
 
   // 审计 / 登录日志
-  r('get', '/audit', (ctx) => listAudit(ctx.query)),
+  r('get', '/audit', async (ctx) => {
+    // 目标多为服务器 / 任务 ID：附带可读名称（targetLabel），原始 ID 仍保留
+    const res = listAudit(ctx.query)
+    const hostNames = new Map((await hostListDB.findAsync({})).map(h => [h._id, h.name]))
+    const taskIds = res.rows.map(x => x.target).filter(t => /^T[a-z0-9]+$/i.test(t || ''))
+    const taskNames = new Map(taskIds.length ? all(`SELECT id, template_name FROM tasks WHERE id IN (${ taskIds.map(() => '?').join(',') })`, ...taskIds).map(t => [t.id, t.template_name]) : [])
+    res.rows = res.rows.map(x => ({ ...x, targetLabel: hostNames.get(x.target) || taskNames.get(x.target) || '' }))
+    return res
+  }),
   r('get', '/audit/export', async (ctx) => {
     const { rows } = listAudit({ ...ctx.query, pageSize: 500 })
     const esc = (v) => `"${ String(v ?? '').replace(/"/g, '""') }"`

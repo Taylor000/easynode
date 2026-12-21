@@ -32,4 +32,8 @@ const current = computed(() => props.tabs.find(t => t.name === active.value))
 .tab_shell_tabs :deep(.el-tabs__content) { display: none; }
 .tab_shell_body { flex: 1; min-height: 0; overflow: auto; }
 .tab_shell_body.fill { overflow: hidden; }
+/* 窄屏：左上角有浮动菜单按钮，标签栏让出位置 */
+@media (max-width: 968px) {
+  .tab_shell_tabs :deep(.el-tabs__header) { padding: 14px 12px 0 68px; }
+}
 </style>

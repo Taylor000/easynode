@@ -39,7 +39,7 @@
           </el-card>
 
           <el-card shadow="never" class="section">
-            <template #header><span class="step_no">1</span>目标服务器 <span class="muted small">（仅显示 SSH 已就绪的服务器可选）</span></template>
+            <template #header><span class="step_no">1</span>目标服务器 <span class="muted small">（SSH 未就绪或系统不受支持的服务器不可选）</span></template>
             <el-select v-model="hostIds" :multiple="cur.allowBatch" filterable collapse-tags :max-collapse-tags="6" style="width: 100%" placeholder="选择服务器">
               <el-option v-for="s in servers" :key="s.id" :value="s.id" :disabled="!ready(s)" :label="s.name">
                 <span class="dot" :class="ready(s) ? 'ok' : 'warn'" />{{ s.name }}
@@ -139,9 +139,11 @@ const grouped = computed(() => {
   for (const t of templates.value.filter(t => t.enabled && (!riskFilter.value || t.risk === riskFilter.value) && (!k || t.name.includes(k) || t.category.includes(k) || t.description.includes(k)))) (g[t.category] ||= []).push(t)
   return g
 })
-const ready = s => s.sshConfigured && s.hostKey?.status === 'trusted'
+// 已探测到系统时，按模板声明的系统 / 架构提前判断（未探测过的放行，由执行时再校验）
+const osSupported = s => !s.os?.id || !cur.value?.os?.length || (cur.value.os.includes(s.os.id) && (!s.os.arch || !cur.value.arch?.length || cur.value.arch.includes(s.os.arch)))
+const ready = s => s.sshConfigured && s.hostKey?.status === 'trusted' && osSupported(s)
 const readyServers = computed(() => servers.value.filter(ready))
-const notReady = s => (!s.sshConfigured ? '未配置凭据' : s.hostKey?.status === 'mismatch' ? '指纹已变化' : '指纹未确认')
+const notReady = s => (!s.sshConfigured ? '未配置凭据' : s.hostKey?.status === 'mismatch' ? '指纹已变化' : s.hostKey?.status !== 'trusted' ? '指纹未确认' : `系统不支持（${ s.os?.name || s.os?.id }${ s.os?.arch ? ' / ' + s.os.arch : '' }）`)
 const selectedIds = computed(() => (Array.isArray(hostIds.value) ? hostIds.value : hostIds.value ? [hostIds.value] : []))
 const selectedNames = computed(() => selectedIds.value.map(id => servers.value.find(s => s.id === id)?.name).filter(Boolean).join('、'))
 const targetName = computed(() => servers.value.find(s => s.id === selectedIds.value[0])?.name || '')

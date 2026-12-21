@@ -53,6 +53,18 @@
   .dot.off { background: var(--el-text-color-placeholder); }
 }
 
+// 页头按钮用 gap 控制间距，去掉 Element 默认的左外边距（换行后会错位）
+.page_header .ph_actions .el-button + .el-button { margin-left: 0; }
+
 @media (max-width: 968px) {
   .ops_page { padding: 64px 12px 12px; }
+  // 嵌在合并页（标签外壳 / 系统设置）里时，顶部留白由外层负责
+  .tab_shell .ops_page { padding-top: 12px; }
+  .setting_content .ops_page { padding: 0; }
+  // 窄屏表单：标签在上、输入框占满整行
+  .ops_page .el-form-item { display: block; }
+  .ops_page .el-form-item__label { justify-content: flex-start; width: auto !important; height: auto; line-height: 1.6; margin-bottom: 4px; }
+  .ops_page .el-form-item__content { margin-left: 0 !important; }
+  // 页头操作按钮：允许换行，不撑破宽度
+  .ops_page .page_header .ph_actions { width: 100%; }
 }

@@ -101,12 +101,18 @@ const todos = computed(() => {
       action2: { label: '忽略', go: () => ignoreUnimported(un) }
     })
   }
+  // 指纹变化：逐台列出（每台都需单独核对）；其余同类问题合并为一行
+  const names = (list) => list.slice(0, 3).map(x => x.name).join('、') + (list.length > 3 ? ' 等' : '')
+  const noCred = [], untrusted = [], lostNode = []
   for (const s of servers.value) {
-    if (s.hostKey?.status === 'mismatch') out.unshift({ level: 'error', text: `${ s.name}：SSH 主机指纹已变化，所有操作已阻断`, action: { label: '核对', go: () => router.push('/ops-servers') } })
-    else if (!s.sshConfigured) out.push({ level: 'warning', text: `${ s.name }：尚未配置 SSH 凭据`, action: { label: '去配置', go: () => router.push('/ops-servers?tab=config') } })
-    else if (s.hostKey?.status !== 'trusted') out.push({ level: 'warning', text: `${ s.name }：主机指纹待确认`, action: { label: '去确认', go: () => router.push('/ops-servers') } })
-    else if (s.komari?.removed) out.push({ level: 'warning', text: `${ s.name }：绑定的 Komari 节点已被删除`, action: { label: '查看', go: () => router.push('/ops-servers') } })
+    if (s.hostKey?.status === 'mismatch') out.unshift({ level: 'error', text: `${ s.name }：SSH 主机指纹已变化，所有操作已阻断`, action: { label: '核对', go: () => router.push('/ops-servers') } })
+    else if (!s.sshConfigured) noCred.push(s)
+    else if (s.hostKey?.status !== 'trusted') untrusted.push(s)
+    else if (s.komari?.removed) lostNode.push(s)
   }
+  if (noCred.length) out.push({ level: 'warning', text: `${ noCred.length } 台服务器尚未配置 SSH 凭据：${ names(noCred) }`, action: { label: '批量配置', go: () => router.push('/ops-servers?open=batch') } })
+  if (untrusted.length) out.push({ level: 'warning', text: `${ untrusted.length } 台服务器的主机指纹待确认：${ names(untrusted) }`, action: { label: '去确认', go: () => router.push('/ops-servers?open=trust') } })
+  if (lostNode.length) out.push({ level: 'warning', text: `${ lostNode.length } 台服务器绑定的 Komari 节点已被删除：${ names(lostNode) }`, action: { label: '查看', go: () => router.push('/ops-servers') } })
   return out.slice(0, 12)
 })
 const entries = [
@@ -159,4 +165,10 @@ onActivated(load)
 .fav { display: flex; justify-content: space-between; padding: 7px 0; cursor: pointer; }
 .fav:hover { color: var(--el-color-primary); }
 @media (max-width: 1200px) { .col_card { margin-top: 16px; } }
+@media (max-width: 600px) {
+  .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { padding: 12px 14px; }
+  .stat_value { font-size: 22px; }
+  .entries { grid-template-columns: 1fr; }
+}
 </style>

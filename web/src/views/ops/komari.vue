@@ -34,14 +34,16 @@
       <el-col :md="14">
         <el-card shadow="never">
           <template #header>
-            节点（{{ nodes.length }}）
-            <span style="float: right">
+            <div class="nodes_head">
+            <span>节点（{{ nodes.length }}）</span>
+            <span class="nodes_actions">
               <el-button size="small" :disabled="!selected.length" @click="setIgnored(false)">取消忽略</el-button>
               <el-button size="small" :disabled="!selected.length" @click="setIgnored(true)">忽略所选</el-button>
               <el-button size="small" type="primary" :disabled="!selected.length" @click="importSel">导入为本地服务器（{{ selected.length }}）</el-button>
             </span>
+            </div>
           </template>
-          <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px">
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px">
             <el-radio-group v-model="view" size="small" style="flex: none; flex-wrap: nowrap">
               <el-radio-button value="all">全部 {{ nodes.length }}</el-radio-button>
               <el-radio-button value="unimported">未导入 {{ counts.unimported }}</el-radio-button>
@@ -142,3 +144,9 @@ onActivated(load)
 </script>
 
 <style lang="scss" src="./ops.scss"></style>
+
+<style scoped>
+.nodes_head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nodes_actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.nodes_actions .el-button + .el-button { margin-left: 0; }
+</style>

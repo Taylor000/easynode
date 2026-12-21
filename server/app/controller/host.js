@@ -1,7 +1,7 @@
 import { requireReauth } from '../ops/reauth.js'
 import { getClientIP } from '../utils/tools.js'
 import { RSADecryptAsync, AESEncryptAsync, AESDecryptAsync } from '../utils/encrypt.js'
-import { HostListDB, CredentialsDB } from '../utils/db-class.js'
+import { KeyDB, HostListDB, CredentialsDB } from '../utils/db-class.js'
 import {
   addItemsToOrder,
   moveItemsToGroup,
@@ -118,7 +118,7 @@ async function batchUpdateHost(ctx) {
   try {
     const { audit } = await import('../ops/audit.js')
     const ip = getClientIP(ctx.socket?.remoteAddress, ctx.get('x-forwarded-for'))
-    audit({ actor: 'admin', ip, action: authChanged ? 'host.batch_update_auth' : 'host.batch_update', target: `${ ids.length } 台`, meta: { hostIds: ids, fields, authType: authChanged ? authType : undefined } })
+    audit({ actor: (await new KeyDB().getInstance().findOneAsync({}))?.user || 'admin', ip, action: authChanged ? 'host.batch_update_auth' : 'host.batch_update', target: `${ ids.length } 台`, meta: { hostIds: ids, fields, authType: authChanged ? authType : undefined } })
   } catch (err) { logger.error('写入审计日志失败:', err.message) }
   const failed = results.length - numAffected
   res.success({ data: { count: numAffected, failed, results }, msg: `已批量修改 ${ numAffected } 台服务器${ failed ? `，${ failed } 台失败` : '' }` })
