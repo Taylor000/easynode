@@ -184,6 +184,7 @@ export const generateSocketInstance = (path, config = { forceNew: false, reconne
       token: useStore().token
     },
     path: (process.env.basePath || '') + path,
+    transports: ['websocket'], // 直接走 WebSocket（握手必带 Origin）
     query: {
       ...query
     },

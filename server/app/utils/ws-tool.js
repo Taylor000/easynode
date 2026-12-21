@@ -21,7 +21,8 @@ const createSecureWs = (httpServer, path, otherConfig = {}) => {
       credentials: true
     },
     allowRequest: (req, cb) => {
-      const ok = isTrustedOrigin(req.headers.origin)
+      // 浏览器同源 GET（轮询）不带 Origin：此时以浏览器设置、页面无法伪造的 Sec-Fetch-Site 判断
+      const ok = req.headers.origin ? isTrustedOrigin(req.headers.origin) : req.headers['sec-fetch-site'] === 'same-origin'
       if (!ok) logger.warn(`拒绝不可信 Origin 的 WebSocket 请求: ${ req.headers.origin || '(无)' } ${ path }`)
       cb(ok ? null : 'origin not allowed', ok)
     },
