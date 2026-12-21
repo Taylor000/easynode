@@ -1,12 +1,9 @@
 <template>
   <div class="ops_page">
-    <div class="ops_head">
-      <h3>Komari 集成</h3>
-      <div class="toolbar">
+    <PageHeader crumb="监控" title="Komari 监控" desc="连接 Komari 获取节点与实时状态；可将节点导入为本地服务器。Komari 1.2.0 仅用于监控与 Agent 纳管。">
         <el-button :loading="testing" @click="test">能力探测</el-button>
         <el-button type="primary" :loading="syncing" @click="sync">立即同步</el-button>
-      </div>
-    </div>
+    </PageHeader>
     <el-row :gutter="12">
       <el-col :md="10">
         <el-card shadow="never">
@@ -63,6 +60,7 @@
 import { ref, reactive, computed, onMounted, onActivated } from 'vue'
 import { ElMessage } from 'element-plus'
 import $api from '@/api'
+import PageHeader from './components/page-header.vue'
 import { fmtTime } from './common.js'
 
 const cfg = ref({})

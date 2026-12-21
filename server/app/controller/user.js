@@ -231,7 +231,7 @@ const beforeLoginHandler = async (clientIp, jwtExpires, jwtExpireAt, agentInfo, 
   // 异步查询IP归属地并更新数据库（不阻塞登录响应）
   getNetIPInfo(clientIp).then(clientIPInfo => {
     const { ip, country, city } = clientIPInfo || {}
-    logger.info('登录成功:', { ip, country, city, agentInfo })
+    logger.info('登录成功:', JSON.stringify({ ip, ua: [agentInfo?.browser?.name, agentInfo?.os?.name].filter(Boolean).join(' / ') || 'unknown' }))
 
     // 更新session记录中的IP信息
     sessionDB.updateAsync({ session }, { $set: { ip, country, city } }).catch(error => {

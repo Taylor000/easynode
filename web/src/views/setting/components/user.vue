@@ -1,60 +1,12 @@
 <template>
-  <el-form
-    ref="formRef"
-    class="password-form"
-    :model="formData"
-    :rules="rules"
-    :hide-required-asterisk="true"
-    label-suffix="："
-    label-width="86px"
-    :show-message="false"
-  >
-    <el-form-item label="原用户名" prop="oldLoginName" class="form_item">
-      <el-input
-        v-model.trim="formData.oldLoginName"
-        clearable
-        placeholder=""
-        autocomplete="off"
-        class="input"
-      />
-    </el-form-item>
-    <el-form-item label="原密码" prop="oldPwd" class="form_item">
-      <el-input
-        v-model.trim="formData.oldPwd"
-        type="password"
-        clearable
-        show-password
-        placeholder=""
-        autocomplete="off"
-        class="input"
-      />
-    </el-form-item>
-    <el-form-item label="新用户名" prop="newLoginName" class="form_item">
-      <el-input
-        v-model.trim="formData.newLoginName"
-        clearable
-        placeholder=""
-        autocomplete="off"
-        class="input"
-      />
-    </el-form-item>
-    <el-form-item label="新密码" prop="newPwd" class="form_item">
-      <el-input
-        v-model.trim="formData.newPwd"
-        type="password"
-        show-password
-        clearable
-        placeholder=""
-        autocomplete="off"
-        class="input"
-        @keyup.enter="handleUpdate"
-      />
-    </el-form-item>
-    <el-form-item>
-      <el-button type="primary" :loading="loading" @click="handleUpdate">确认</el-button>
-    </el-form-item>
-  </el-form>
-  <h2 class="mfa2_title">两步验证（MFA2）</h2>
+  <div class="account_entry">
+    <div>
+      <div class="ae_title">用户名、邮箱与登录密码</div>
+      <div class="ae_desc">密码至少 8 位；修改后所有设备需要重新登录。</div>
+    </div>
+    <el-button type="primary" @click="$router.push('/change-password')">修改账户信息</el-button>
+  </div>
+  <h2 class="mfa2_title">两步验证（TOTP）</h2>
   <div v-if="isEnableMFA2">
     <span class="enable_text">已启用</span>
     <el-button class="disable_btn" type="danger" @click="handleDisableMFA2">禁用</el-button>
@@ -194,6 +146,10 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.account_entry { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0 18px; border-bottom: 1px solid var(--el-border-color-lighter); margin-bottom: 8px; }
+.ae_title { font-weight: 600; }
+.ae_desc { font-size: 13px; color: var(--el-text-color-secondary); margin-top: 4px; }
+
 .password-form {
   .form_item {
     .input {

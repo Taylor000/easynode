@@ -1,13 +1,10 @@
 <template>
   <div class="ops_page">
-    <div class="ops_head">
-      <h3>运维设置</h3>
-      <div class="toolbar">
+    <PageHeader crumb="系统" title="运维设置" desc="阈值与超时、会话安全、备份。修改需再次验证密码。">
         <el-button @click="$router.push('/setting?tabKey=ip-access')">访问白名单</el-button>
         <el-button @click="$router.push('/setting?tabKey=user')">两步验证</el-button>
         <el-button type="primary" @click="save">保存（需再次验证）</el-button>
-      </div>
-    </div>
+    </PageHeader>
     <el-row :gutter="12">
       <el-col v-for="g in groups" :key="g.title" :md="12">
         <el-card shadow="never" style="margin-bottom: 12px">
@@ -40,6 +37,7 @@
 import { ref, reactive, onMounted, onActivated } from 'vue'
 import { ElMessage } from 'element-plus'
 import $api from '@/api'
+import PageHeader from './components/page-header.vue'
 import { fmtTime, fmtBytes } from './common.js'
 
 const form = reactive({})

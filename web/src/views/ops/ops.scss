@@ -1,7 +1,10 @@
+// Server Ops Center 页面统一样式
 .ops_page {
-  padding: 16px;
+  line-height: 1.5;
+  padding: 20px 24px;
   min-height: 100%;
   box-sizing: border-box;
+  background: var(--el-bg-color);
 
   .ops_head {
     display: flex;
@@ -10,25 +13,46 @@
     gap: 8px;
     margin-bottom: 12px;
     flex-wrap: wrap;
-
     h3 { margin: 0; font-size: 18px; }
   }
 
-  .muted { color: var(--el-text-color-secondary); font-size: 13px; }
-  .mono, pre.output {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
+}
+
+// 通用工具类：页面与弹层（drawer/dialog 会挂载到 body）共用
+.ops_page, .el-drawer, .el-dialog, .el-message-box {
+  .dot:empty:not(.ok):not(.warn):not(.bad):not(.off) { display: none; }
+  .el-card {
+    border-radius: 10px;
+    border-color: var(--el-border-color-lighter);
+    .el-card__header { padding: 12px 16px; font-weight: 600; font-size: 14px; }
   }
+  .card_title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .section { margin-top: 16px; }
+  .muted { color: var(--el-text-color-secondary); font-size: 13px; }
+  .small { font-size: 12px; }
+  .mono, pre.output { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
   pre.output {
     background: #1e1e1e;
     color: #ddd;
-    padding: 10px;
-    border-radius: 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
     max-height: 420px;
     overflow: auto;
     white-space: pre-wrap;
     word-break: break-all;
     margin: 6px 0;
   }
-  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .el-table { --el-table-header-bg-color: var(--el-fill-color-light); border-radius: 8px; }
+  .el-table .el-table__row { cursor: default; }
+  .clickable .el-table__row { cursor: pointer; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .dot.ok { background: var(--el-color-success); }
+  .dot.warn { background: var(--el-color-warning); }
+  .dot.bad { background: var(--el-color-danger); }
+  .dot.off { background: var(--el-text-color-placeholder); }
+}
+
+@media (max-width: 968px) {
+  .ops_page { padding: 64px 12px 12px; }
 }

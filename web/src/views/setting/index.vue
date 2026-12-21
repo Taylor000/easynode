@@ -44,7 +44,7 @@ const { isMobileScreen } = useMobileWidth()
 
 const settingTabs = [
   {
-    label: '修改密码',
+    label: '账户与两步验证',
     name: 'user',
     title: '账户与安全',
     description: '更新登录信息与两步验证，修改后所有设备需要重新登录。',

@@ -1,6 +1,5 @@
 <template>
   <div class="view_container">
-    <div class="ops_notice" title="Server Ops Center 基于 EasyNode（BSL 1.1）修改，仅供内部使用">Server Ops Center · 基于 EasyNode</div>
     <AsideBox
       :discount="discount"
       :is-new="versionUpdate.isNew.value"

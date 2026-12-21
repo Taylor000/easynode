@@ -1,6 +1,7 @@
 <template>
   <div class="ops_page">
-    <div class="ops_head"><h3>审计与日志</h3><span class="muted">所有日志保留 30 天</span></div>
+    <PageHeader crumb="系统" title="审计日志" desc="所有登录与敏感操作记录（已脱敏），保留 30 天。">
+    </PageHeader>
     <el-tabs v-model="tab">
       <el-tab-pane label="操作审计" name="audit">
         <div class="toolbar">
@@ -37,6 +38,7 @@
 import { ref, reactive, onMounted, onActivated, watch } from 'vue'
 import axios from '@/utils/axios'
 import $api from '@/api'
+import PageHeader from './components/page-header.vue'
 import { fmtTime } from './common.js'
 
 const tab = ref('audit')

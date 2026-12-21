@@ -151,7 +151,7 @@ pgrep -f 'BT-Panel|runserver' >/dev/null && echo "宝塔面板运行中" || { ec
   },
   // ---------------- Komari ----------------
   {
-    id: 'komari.agent.install', name: '安装 Komari Agent（自维护版本）', category: 'Komari', sort: 60, risk: 'medium', kind: 'handler', handler: 'komari_agent_install',
+    id: 'komari.agent.install', name: '安装 Komari Agent 并纳管', category: 'Komari', sort: 60, risk: 'medium', kind: 'handler', handler: 'komari_agent_install',
     description: '在 Komari 创建节点（或使用已有节点）、上传固定版本 Agent 并校验 SHA256、以 --disable-auto-update --disable-web-ssh 运行；Token 写入 600 权限的 EnvironmentFile。已安装则跳过，不覆盖、不升级',
     os: OS, arch: ARCH, allow_batch: 0, timeout_sec: 900, max_concurrency: 1,
     params: [

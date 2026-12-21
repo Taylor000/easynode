@@ -1,15 +1,12 @@
 <template>
   <div class="ops_page">
-    <div class="ops_head">
-      <h3>任务中心</h3>
-      <div class="toolbar">
+    <PageHeader crumb="运维操作" title="任务中心" desc="所有操作的执行记录与输出。「结果未知 / 超时」的目标需人工核对后再重新提交。">
         <el-select v-model="q.status" placeholder="状态" clearable style="width: 140px" @change="load">
           <el-option v-for="(v, k) in STATUS" :key="k" :label="v.text" :value="k" />
         </el-select>
         <el-button :loading="loading" @click="load">刷新</el-button>
-      </div>
-    </div>
-    <el-table v-loading="loading" :data="rows" size="small" @row-click="r => open(r.id)">
+    </PageHeader>
+    <el-table v-loading="loading" :data="rows" size="small" class="clickable" @row-click="r => open(r.id)">
       <el-table-column label="创建时间" width="160"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
       <el-table-column prop="template_name" label="操作" min-width="150" />
       <el-table-column label="风险" width="80"><template #default="{ row }"><el-tag size="small" :type="RISK[row.risk]?.type">{{ RISK[row.risk]?.text }}</el-tag></template></el-table-column>
@@ -66,6 +63,7 @@ import { ref, reactive, onMounted, onActivated, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import $api from '@/api'
+import PageHeader from './components/page-header.vue'
 import { fmtTime, statusText, statusType, STATUS, RISK } from './common.js'
 
 const route = useRoute()

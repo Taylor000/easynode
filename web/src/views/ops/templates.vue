@@ -1,9 +1,9 @@
 <template>
   <div class="ops_page">
-    <div class="ops_head">
-      <h3>操作模板</h3>
+    <PageHeader crumb="系统" title="操作模板" desc="快捷操作的定义。内置模板随版本更新，只能启停；自定义模板每次保存生成新版本。">
+      
       <el-button type="primary" @click="edit(null)">新建自定义模板</el-button>
-    </div>
+    </PageHeader>
     <el-table :data="list" size="small">
       <el-table-column prop="category" label="分类" width="100" />
       <el-table-column prop="name" label="名称" min-width="150" />
@@ -64,6 +64,7 @@
 import { ref, reactive, onMounted, onActivated } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import $api from '@/api'
+import PageHeader from './components/page-header.vue'
 import { RISK, fmtTime } from './common.js'
 
 const list = ref([])

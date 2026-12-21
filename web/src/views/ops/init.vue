@@ -1,6 +1,6 @@
 <template>
   <div class="ops_page">
-    <div class="ops_head"><h3>新服务器初始化向导</h3></div>
+    <PageHeader crumb="运维操作" title="新服务器初始化" desc="检测环境 → 选择项目 → 按依赖顺序执行；已满足的项目自动跳过，失败即停止并可从失败处继续。" />
     <el-steps :active="step" finish-status="success" simple style="margin-bottom: 16px">
       <el-step title="选择服务器" /><el-step title="环境检测" /><el-step title="选择项目" /><el-step title="执行" />
     </el-steps>
@@ -83,6 +83,7 @@ import { ref, reactive, computed, onMounted, onActivated, onBeforeUnmount } from
 import { useRoute } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import $api from '@/api'
+import PageHeader from './components/page-header.vue'
 import { statusText, statusType } from './common.js'
 
 const route = useRoute()

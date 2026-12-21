@@ -1,48 +1,56 @@
 <template>
   <div class="ops_page">
-    <div class="ops_head">
-      <h3>仪表盘</h3>
+    <PageHeader :title="`${ greeting }，${ $store.user || '管理员' }`" desc="服务器、任务与监控的整体状态。">
       <el-button :loading="loading" @click="load">刷新</el-button>
+    </PageHeader>
+
+    <div class="stats">
+      <div v-for="c in cards" :key="c.label" class="stat" :class="[c.tone, { link: c.to }]" @click="c.to && $router.push(c.to)">
+        <div class="stat_label">{{ c.label }}</div>
+        <div class="stat_value">{{ c.value ?? '--' }}</div>
+        <div class="stat_sub">{{ c.sub }}</div>
+      </div>
     </div>
-    <div v-if="d.alerts?.length" class="alerts">
-      <el-alert v-for="(a, i) in d.alerts" :key="i" :title="a.text" :type="a.level" show-icon :closable="false" />
-    </div>
-    <el-row :gutter="12">
-      <el-col v-for="c in cards" :key="c.label" :xs="12" :sm="8" :md="4">
-        <el-card shadow="never" class="stat" :class="{ link: c.to }" @click="c.to && $router.push(c.to)">
-          <div class="stat_value" :style="{ color: c.color }">{{ c.value ?? '--' }}</div>
-          <div class="stat_label">{{ c.label }}</div>
-        </el-card>
-      </el-col>
-    </el-row>
-    <el-row :gutter="12" style="margin-top: 12px">
-      <el-col :md="16">
+
+    <el-row :gutter="16" class="section">
+      <el-col :lg="15">
         <el-card shadow="never">
-          <template #header>最近任务</template>
-          <el-table :data="d.recentTasks || []" size="small" @row-click="r => $router.push({ path: '/tasks', query: { id: r.id } })">
-            <el-table-column label="时间" width="160"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
+          <template #header><div class="card_title"><span>需要处理</span><el-tag v-if="todos.length" type="danger" round size="small">{{ todos.length }}</el-tag></div></template>
+          <div v-if="!todos.length" class="all_good">✅ 一切正常，没有待处理事项</div>
+          <div v-for="(t, i) in todos" :key="i" class="todo" :class="t.level">
+            <span class="dot" :class="t.level === 'error' ? 'bad' : 'warn'" />
+            <span class="todo_text">{{ t.text }}</span>
+            <el-button v-if="t.action" link type="primary" @click="t.action.go()">{{ t.action.label }} →</el-button>
+          </div>
+        </el-card>
+
+        <el-card shadow="never" class="section">
+          <template #header><div class="card_title"><span>最近任务</span><el-button link type="primary" @click="$router.push('/tasks')">全部任务 →</el-button></div></template>
+          <el-empty v-if="!d.recentTasks?.length" :image-size="60" description="还没有执行过任务" />
+          <el-table v-else :data="d.recentTasks" size="small" class="clickable" @row-click="r => $router.push({ path: '/tasks', query: { id: r.id } })">
+            <el-table-column label="时间" width="150"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
             <el-table-column prop="template_name" label="操作" min-width="140" />
-            <el-table-column label="目标" width="120"><template #default="{ row }">{{ row.stats.total }} 台</template></el-table-column>
+            <el-table-column label="目标" width="80"><template #default="{ row }">{{ row.stats.total }} 台</template></el-table-column>
             <el-table-column label="状态" width="130"><template #default="{ row }"><el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag></template></el-table-column>
-            <el-table-column prop="operator" label="操作人" width="90" />
           </el-table>
         </el-card>
       </el-col>
-      <el-col :md="8">
-        <el-card shadow="never">
-          <template #header>常用操作（近 30 天）</template>
-          <div v-if="!d.favoriteTemplates?.length" class="muted">暂无</div>
-          <div v-for="t in d.favoriteTemplates" :key="t.id" class="fav" @click="$router.push({ path: '/actions', query: { template: t.id } })">
-            <span>{{ t.name }}</span><span class="muted">{{ t.uses }} 次</span>
+
+      <el-col :lg="9">
+        <el-card shadow="never" class="col_card">
+          <template #header>快速开始</template>
+          <div class="entries">
+            <div v-for="e in entries" :key="e.label" class="entry" @click="$router.push(e.to)">
+              <div class="entry_icon">{{ e.icon }}</div>
+              <div><div class="entry_label">{{ e.label }}</div><div class="muted small">{{ e.desc }}</div></div>
+            </div>
           </div>
-          <el-divider />
-          <el-button type="primary" plain @click="$router.push('/actions')">快捷操作</el-button>
-          <el-button plain @click="$router.push('/init')">初始化向导</el-button>
         </el-card>
-        <el-card shadow="never" style="margin-top: 12px">
-          <template #header>Komari</template>
-          <div class="muted">最近同步：{{ d.komari?.lastSyncAt ? fmtAgo(d.komari.lastSyncAt) : '从未' }}</div>
-          <div class="muted">在线 {{ d.komari?.online ?? '--' }} / 节点 {{ d.komari?.total ?? '--' }}</div>
+        <el-card v-if="d.favoriteTemplates?.length" shadow="never" class="section">
+          <template #header>常用操作（近 30 天）</template>
+          <div v-for="t in d.favoriteTemplates" :key="t.id" class="fav" @click="$router.push({ path: '/actions', query: { template: t.id } })">
+            <span>{{ t.name }}</span><span class="muted small">{{ t.uses }} 次</span>
+          </div>
         </el-card>
       </el-col>
     </el-row>
@@ -51,22 +59,58 @@
 
 <script setup>
 import { ref, computed, onMounted, onActivated } from 'vue'
+import { useRouter } from 'vue-router'
 import $api from '@/api'
+import PageHeader from './components/page-header.vue'
 import { fmtTime, fmtAgo, statusText, statusType } from './common.js'
 
+const router = useRouter()
 const d = ref({})
+const servers = ref([])
 const loading = ref(false)
-const cards = computed(() => [
-  { label: '纳管服务器', value: d.value.servers, to: '/ops-servers' },
-  { label: 'Komari 在线 / 总数', value: d.value.komari ? `${ d.value.komari.online } / ${ d.value.komari.total }` : null, to: '/komari', color: d.value.komari?.stale ? 'var(--el-color-danger)' : '' },
-  { label: '24h 内 SSH 测试通过', value: d.value.sshRecentOk },
-  { label: '排队中任务', value: d.value.tasks?.pending, to: '/tasks' },
-  { label: '执行中任务', value: d.value.tasks?.running, to: '/tasks', color: 'var(--el-color-primary)' },
-  { label: '24h 失败 / 未知', value: d.value.tasks?.failed24h, to: '/tasks', color: d.value.tasks?.failed24h ? 'var(--el-color-danger)' : '' }
-])
+const h = new Date().getHours()
+const greeting = h < 6 ? '夜深了' : h < 12 ? '早上好' : h < 18 ? '下午好' : '晚上好'
+
+const cards = computed(() => {
+  const k = d.value.komari || {}
+  const notReady = servers.value.filter(s => !(s.sshConfigured && s.hostKey?.status === 'trusted')).length
+  return [
+    { label: '纳管服务器', value: d.value.servers, sub: notReady ? `${ notReady } 台待配置` : '全部就绪', to: '/ops-servers', tone: notReady ? 'warn' : '' },
+    { label: 'Komari 在线', value: k.configured ? `${ k.online } / ${ k.total }` : '未配置', sub: k.lastSyncAt ? `同步于 ${ fmtAgo(k.lastSyncAt) }` : '', to: '/komari', tone: k.stale ? 'bad' : '' },
+    { label: '执行中 / 排队', value: d.value.tasks ? `${ d.value.tasks.running } / ${ d.value.tasks.pending }` : null, sub: '任务', to: '/tasks', tone: d.value.tasks?.running ? 'info' : '' },
+    { label: '24 小时失败 / 未知', value: d.value.tasks?.failed24h, sub: '需要核对', to: '/tasks', tone: d.value.tasks?.failed24h ? 'bad' : '' }
+  ]
+})
+const todos = computed(() => {
+  const out = (d.value.alerts || []).map(a => ({
+    level: a.level, text: a.text,
+    action: /两步验证/.test(a.text) ? { label: '去启用', go: () => router.push('/setting?tabKey=user') }
+      : /Komari/.test(a.text) ? { label: '查看', go: () => router.push('/komari') }
+        : /备份/.test(a.text) ? { label: '去备份', go: () => router.push('/ops-settings') }
+          : /未知|超时/.test(a.text) ? { label: '查看任务', go: () => router.push('/tasks') } : null
+  }))
+  for (const s of servers.value) {
+    if (s.hostKey?.status === 'mismatch') out.unshift({ level: 'error', text: `${ s.name}：SSH 主机指纹已变化，所有操作已阻断`, action: { label: '核对', go: () => router.push('/ops-servers') } })
+    else if (!s.sshConfigured) out.push({ level: 'warning', text: `${ s.name }：尚未配置 SSH 凭据`, action: { label: '去配置', go: () => router.push('/server') } })
+    else if (s.hostKey?.status !== 'trusted') out.push({ level: 'warning', text: `${ s.name }：主机指纹待确认`, action: { label: '去确认', go: () => router.push('/ops-servers') } })
+    else if (s.komari?.removed) out.push({ level: 'warning', text: `${ s.name }：绑定的 Komari 节点已被删除`, action: { label: '查看', go: () => router.push('/ops-servers') } })
+  }
+  return out.slice(0, 12)
+})
+const entries = [
+  { icon: '＋', label: '添加服务器', desc: '填写 SSH 地址与凭据', to: '/server' },
+  { icon: '⇩', label: '从 Komari 导入', desc: '按监控节点批量建档', to: '/komari' },
+  { icon: '✦', label: '初始化新服务器', desc: 'Docker / 宝塔 / Agent', to: '/init' },
+  { icon: '⚡', label: '快捷操作', desc: '执行模板化运维动作', to: '/actions' }
+]
+
 async function load() {
   loading.value = true
-  try { d.value = (await $api.opsGet('/dashboard')).data } finally { loading.value = false }
+  try {
+    const [a, b] = await Promise.all([$api.opsGet('/dashboard'), $api.opsGet('/servers')])
+    d.value = a.data
+    servers.value = b.data
+  } finally { loading.value = false }
 }
 onMounted(load)
 onActivated(load)
@@ -74,11 +118,26 @@ onActivated(load)
 
 <style lang="scss" src="./ops.scss"></style>
 <style scoped>
-.alerts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-.stat { text-align: center; margin-bottom: 12px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.stat { padding: 16px 18px; border-radius: 12px; background: var(--el-fill-color-light); border: 1px solid transparent; transition: all 0.15s; }
 .stat.link { cursor: pointer; }
-.stat_value { font-size: 24px; font-weight: 600; }
-.stat_label { font-size: 12px; color: var(--el-text-color-secondary); margin-top: 4px; }
-.fav { display: flex; justify-content: space-between; padding: 6px 0; cursor: pointer; }
+.stat.link:hover { border-color: var(--el-color-primary-light-5); }
+.stat_label { font-size: 13px; color: var(--el-text-color-secondary); }
+.stat_value { font-size: 26px; font-weight: 700; margin: 6px 0 2px; color: var(--el-text-color-primary); }
+.stat_sub { font-size: 12px; color: var(--el-text-color-secondary); min-height: 16px; }
+.stat.warn .stat_value { color: var(--el-color-warning); }
+.stat.bad .stat_value { color: var(--el-color-danger); }
+.stat.info .stat_value { color: var(--el-color-primary); }
+.todo { display: flex; align-items: center; gap: 4px; padding: 9px 4px; border-bottom: 1px dashed var(--el-border-color-lighter); font-size: 14px; }
+.todo:last-child { border-bottom: none; }
+.todo_text { flex: 1; }
+.all_good { padding: 18px 0; text-align: center; color: var(--el-color-success); }
+.entries { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.entry { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 10px; border: 1px solid var(--el-border-color-lighter); cursor: pointer; transition: all 0.15s; }
+.entry:hover { border-color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
+.entry_icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
+.entry_label { font-weight: 600; font-size: 14px; line-height: 1.4; margin-bottom: 2px; }
+.fav { display: flex; justify-content: space-between; padding: 7px 0; cursor: pointer; }
 .fav:hover { color: var(--el-color-primary); }
+@media (max-width: 1200px) { .col_card { margin-top: 16px; } }
 </style>

@@ -9,24 +9,10 @@
   >
     <div class="warn-content">
       <ol>
-        <li>
-          1. 如果你的服务器有<span class="highlight">非常重要的数据</span>，请谨慎在公网暴露此面板。
-        </li>
-        <li>
-          2. 善用面板提供的<span class="highlight">双重认证</span>与<span class="highlight">ip访问控制</span>功能，提升面板安全性。
-        </li>
-        <li>
-          3. <span class="highlight">不要安装来源不明的浏览器插件或者油猴脚本</span>，以防止鉴权Token泄露。
-        </li>
-        <li>
-          4. 在公网<span class="highlight">不套用https使用此面板</span>可能会导致你的鉴权token泄露。
-        </li>
-        <li>
-          5. <span class="highlight">及时更新面板</span>，以防止底层依赖的组件具有安全漏洞或者面板自身服务漏洞。
-        </li>
-        <li>
-          6. 功能更新或安全信息及时通知请订阅TG频道: <span class="point" @click="subTg">点击订阅</span>。
-        </li>
+        <li>1. 本后台可直接操作生产服务器，请仅在<span class="highlight">可信设备</span>上登录，用完及时退出。</li>
+        <li>2. 建议在「账户与安全」中启用<span class="highlight">两步验证</span>，必要时开启<span class="highlight">访问白名单</span>。</li>
+        <li>3. <span class="highlight">不要安装来源不明的浏览器插件或油猴脚本</span>，以防登录凭证泄露。</li>
+        <li>4. 修改 SSH 端口、root 密码、重启等<span class="highlight">高风险操作</span>需再次验证密码，并全部记录在审计日志中。</li>
       </ol>
     </div>
     <template #footer>
