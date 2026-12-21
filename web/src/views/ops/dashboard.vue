@@ -21,6 +21,7 @@
             <span class="dot" :class="t.level === 'error' ? 'bad' : 'warn'" />
             <span class="todo_text">{{ t.text }}</span>
             <el-button v-if="t.action" link type="primary" @click="t.action.go()">{{ t.action.label }} →</el-button>
+            <el-button v-if="t.action2" link @click="t.action2.go()">{{ t.action2.label }}</el-button>
           </div>
         </el-card>
 
@@ -59,6 +60,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onActivated } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 import $api from '@/api'
 import PageHeader from './components/page-header.vue'
@@ -89,6 +91,16 @@ const todos = computed(() => {
         : /备份/.test(a.text) ? { label: '去备份', go: () => router.push('/ops-settings') }
           : /未知|超时/.test(a.text) ? { label: '查看任务', go: () => router.push('/tasks') } : null
   }))
+  const un = d.value.komari?.unimported || []
+  if (un.length) {
+    const names = un.slice(0, 3).map(n => n.name).join('、') + (un.length > 3 ? ' 等' : '')
+    out.push({
+      level: 'warning',
+      text: `Komari 有 ${ un.length } 台服务器尚未导入：${ names }`,
+      action: { label: '去导入', go: () => router.push({ path: '/komari', query: { view: 'unimported' } }) },
+      action2: { label: '忽略', go: () => ignoreUnimported(un) }
+    })
+  }
   for (const s of servers.value) {
     if (s.hostKey?.status === 'mismatch') out.unshift({ level: 'error', text: `${ s.name}：SSH 主机指纹已变化，所有操作已阻断`, action: { label: '核对', go: () => router.push('/ops-servers') } })
     else if (!s.sshConfigured) out.push({ level: 'warning', text: `${ s.name }：尚未配置 SSH 凭据`, action: { label: '去配置', go: () => router.push('/server') } })
@@ -103,6 +115,13 @@ const entries = [
   { icon: '✦', label: '初始化新服务器', desc: 'Docker / 宝塔 / Agent', to: '/init' },
   { icon: '⚡', label: '快捷操作', desc: '执行模板化运维动作', to: '/actions' }
 ]
+
+async function ignoreUnimported(list) {
+  await ElMessageBox.confirm(`忽略这 ${ list.length } 台未导入的服务器？之后不再提醒它们；Komari 中新出现的服务器仍会提醒。可在「Komari 监控」页面取消忽略。`, '忽略提醒', { type: 'info', confirmButtonText: '忽略' })
+  await $api.opsPost('/komari/ignore', { uuids: list.map(n => n.uuid), ignored: true })
+  ElMessage.success('已忽略')
+  load()
+}
 
 async function load() {
   loading.value = true

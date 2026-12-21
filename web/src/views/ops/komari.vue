@@ -35,9 +35,20 @@
         <el-card shadow="never">
           <template #header>
             节点（{{ nodes.length }}）
-            <el-button size="small" style="float: right" :disabled="!selected.length" @click="importSel">导入为本地服务器（{{ selected.length }}）</el-button>
+            <span style="float: right">
+              <el-button size="small" :disabled="!selected.length" @click="setIgnored(false)">取消忽略</el-button>
+              <el-button size="small" :disabled="!selected.length" @click="setIgnored(true)">忽略所选</el-button>
+              <el-button size="small" type="primary" :disabled="!selected.length" @click="importSel">导入为本地服务器（{{ selected.length }}）</el-button>
+            </span>
           </template>
-          <el-input v-model="kw" size="small" placeholder="搜索" clearable style="margin-bottom: 8px" />
+          <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px">
+            <el-radio-group v-model="view" size="small" style="flex: none; flex-wrap: nowrap">
+              <el-radio-button value="all">全部 {{ nodes.length }}</el-radio-button>
+              <el-radio-button value="unimported">未导入 {{ counts.unimported }}</el-radio-button>
+              <el-radio-button value="ignored">已忽略 {{ counts.ignored }}</el-radio-button>
+            </el-radio-group>
+            <el-input v-model="kw" size="small" placeholder="搜索名称 / IP" clearable style="flex: 1; min-width: 120px" />
+          </div>
           <el-table :data="filtered" size="small" max-height="640" @selection-change="v => selected = v">
             <el-table-column type="selection" :selectable="r => !r.boundHostId && !r.removed" width="40" />
             <el-table-column label="名称" min-width="140">
@@ -48,7 +59,14 @@
             </el-table-column>
             <el-table-column label="系统" min-width="100"><template #default="{ row }">{{ row.os }} {{ row.arch }}</template></el-table-column>
             <el-table-column prop="version" label="Agent" width="80" />
-            <el-table-column label="绑定" width="80"><template #default="{ row }">{{ row.boundHostId ? '已绑定' : '—' }}</template></el-table-column>
+            <el-table-column label="导入" width="90">
+              <template #default="{ row }">
+                <el-tag v-if="row.boundHostId" size="small" type="success">已导入</el-tag>
+                <el-tag v-else-if="row.removed" size="small" type="info">—</el-tag>
+                <el-tag v-else-if="row.ignored" size="small" type="info">已忽略</el-tag>
+                <el-tag v-else size="small" type="warning">未导入</el-tag>
+              </template>
+            </el-table-column>
           </el-table>
         </el-card>
       </el-col>
@@ -60,7 +78,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onActivated } from 'vue'
+import { ref, reactive, computed, onMounted, onActivated, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import $api from '@/api'
 import PageHeader from './components/page-header.vue'
@@ -77,10 +96,20 @@ const kw = ref('')
 const testing = ref(false)
 const syncing = ref(false)
 const capLabels = { listNodes: '节点列表', latestStatus: '实时状态', createNode: '创建节点', installToken: '安装令牌', exec: '远程执行' }
+const route = useRoute()
+const view = ref(route.query.view === 'unimported' ? 'unimported' : 'all')
+const isUnimported = n => !n.removed && !n.boundHostId && !n.ignored
+const counts = computed(() => ({ unimported: nodes.value.filter(isUnimported).length, ignored: nodes.value.filter(n => n.ignored && !n.boundHostId && !n.removed).length }))
 const filtered = computed(() => {
   const k = kw.value.trim().toLowerCase()
-  return k ? nodes.value.filter(n => `${ n.name } ${ n.ipv4 } ${ n.ipv6 } ${ n.group }`.toLowerCase().includes(k)) : nodes.value
+  const base = view.value === 'unimported' ? nodes.value.filter(isUnimported) : view.value === 'ignored' ? nodes.value.filter(n => n.ignored && !n.boundHostId && !n.removed) : nodes.value
+  return k ? base.filter(n => `${ n.name } ${ n.ipv4 } ${ n.ipv6 } ${ n.group }`.toLowerCase().includes(k)) : base
 })
+async function setIgnored(ignored) {
+  const { data } = await $api.opsPost('/komari/ignore', { uuids: selected.value.map(n => n.uuid), ignored })
+  ElMessage.success(ignored ? `已忽略 ${ data.count } 个节点，不再提醒导入` : `已取消忽略 ${ data.count } 个节点`)
+  load()
+}
 
 async function load() {
   const [c, n, l] = await Promise.all([$api.opsGet('/komari/config'), $api.opsGet('/komari/nodes'), $api.opsGet('/komari/sync-logs')])
@@ -108,6 +137,7 @@ async function importSel() {
   load()
 }
 onMounted(load)
+watch(() => route.query.view, (v) => { if (v === 'unimported') view.value = 'unimported' })
 onActivated(load)
 </script>
 

@@ -264,6 +264,7 @@ export function summarizeNode(r) {
   return {
     uuid: r.uuid, name: r.name, ipv4: r.ipv4, ipv6: r.ipv6, os: r.os, arch: r.arch, version: r.version,
     region: r.region, group: r.group_name, removed: Boolean(r.removed),
+    ignored: Boolean(r.ignored), firstSeen: r.first_seen || null,
     boundHostId: r.bound_host_id || null,
     online: r.removed ? false : online,
     metrics: st ? {
@@ -285,6 +286,16 @@ export function bindHost(hostId, uuid, actor) {
        ON CONFLICT(host_id) DO UPDATE SET instance_id = excluded.instance_id, uuid = excluded.uuid, status = 'bound', bound_at = excluded.bound_at`,
   hostId, row.instance_id, uuid, Date.now())
   audit({ actor, action: 'komari.bind', target: hostId, meta: { uuid } })
+}
+
+// 未导入提醒的忽略标记：只影响本系统，不改动 Komari
+export function setIgnored(uuids, ignored, actor) {
+  const row = getConfigRow()
+  if (!row) throw new Error('Komari 未配置')
+  const list = [...new Set((uuids || []).map(String))].slice(0, 1000)
+  tx(() => { for (const u of list) run('UPDATE komari_nodes SET ignored = ? WHERE instance_id = ? AND uuid = ?', ignored ? 1 : 0, row.instance_id, u) })
+  audit({ actor, action: ignored ? 'komari.ignore' : 'komari.unignore', target: `${ list.length } 个节点`, meta: { uuids: list } })
+  return { count: list.length }
 }
 
 export function unbindHost(hostId, actor) {

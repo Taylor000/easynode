@@ -6,7 +6,7 @@ import fs from 'node:fs'
 
 const DB_FILE = process.env.OPS_DB_FILE || path.join(process.cwd(), 'app/db/ops.sqlite')
 
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 const MIGRATIONS = {
   1: `
   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -152,6 +152,10 @@ const MIGRATIONS = {
     ts INTEGER NOT NULL, ok INTEGER NOT NULL, nodes INTEGER, message TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_sync_ts ON sync_logs(ts);
+  `,
+  // v2：Komari 节点「忽略」标记（不提醒导入）
+  2: `
+  ALTER TABLE komari_nodes ADD COLUMN ignored INTEGER NOT NULL DEFAULT 0;
   `
 }
 

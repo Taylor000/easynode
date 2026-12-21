@@ -85,7 +85,11 @@ async function dashboard() {
   if (!keyRec.enableMFA2) alerts.push({ level: 'warning', text: '尚未启用两步验证（TOTP）；访问白名单关闭时建议尽快启用' })
   return {
     servers: hosts.length,
-    komari: { configured: cfg.configured, total: nodes.filter(n => !n.removed).length, online: nodes.filter(n => n.online === true).length, lastSyncAt: cfg.lastSyncAt, stale: cfg.stale },
+    komari: {
+      configured: cfg.configured, total: nodes.filter(n => !n.removed).length, online: nodes.filter(n => n.online === true).length, lastSyncAt: cfg.lastSyncAt, stale: cfg.stale,
+      // 未导入且未忽略的节点（按首次出现时间倒序，新的在前）
+      unimported: nodes.filter(n => !n.removed && !n.boundHostId && !n.ignored).sort((a, b) => (b.firstSeen || 0) - (a.firstSeen || 0)).map(n => ({ uuid: n.uuid, name: n.name, ip: n.ipv4 || n.ipv6 || '', firstSeen: n.firstSeen }))
+    },
     sshRecentOk: sshOk,
     tasks: { pending: count('pending'), running: count('running'), failed24h: failed24 },
     recentTasks: engine.listTasks({ pageSize: 10 }).rows,
@@ -279,6 +283,7 @@ export default [
   r('get', '/komari/nodes', () => komari.listCachedNodes()),
   r('get', '/komari/sync-logs', () => all('SELECT * FROM sync_logs ORDER BY id DESC LIMIT 50')),
   r('post', '/komari/import', importFromKomari),
+  r('post', '/komari/ignore', async (ctx) => { const { uuids, ignored = true } = ctx.request.body || {}; if (!Array.isArray(uuids) || !uuids.length) throw httpError(400, '请选择节点'); return komari.setIgnored(uuids, Boolean(ignored), await actorOf()) }),
   r('post', '/komari/bind', async (ctx) => { const { hostId, uuid } = ctx.request.body || {}; await hostOf(hostId); komari.bindHost(hostId, uuid, await actorOf()); return true }),
   r('post', '/komari/unbind', async (ctx) => { const { hostId } = ctx.request.body || {}; komari.unbindHost(hostId, await actorOf()); return true }),
 
