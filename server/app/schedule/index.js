@@ -43,6 +43,7 @@ const scheduledTaskRetentionJob = async () => {
 export default async () => {
   schedule.scheduleJob('0 0 12 1/1 * ?', expiredNotifyJob)
   schedule.scheduleJob('0 0 3 * * *', loginLogRetentionJob)
-  schedule.scheduleJob('0 10 3 * * *', scheduledTaskRetentionJob)
-  await initializeScheduledTasks()
+  // Server Ops Center: V1 不启用 EasyNode 定时任务
+  void scheduledTaskRetentionJob
+  void initializeScheduledTasks
 }

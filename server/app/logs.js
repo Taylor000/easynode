@@ -12,10 +12,11 @@ log4js.configure({
       }
     },
     file: {
-      type: 'file',
-      maxLogSize: 10 * 1024 * 10, // 10MB
-      filename: `${ outDir }/debug.log`,
-      backups: 10,
+      // Server Ops Center: 按天切分，保留 30 天（项目约束：所有日志 30 天）
+      type: 'dateFile',
+      filename: `${ outDir }/app.log`,
+      pattern: 'yyyy-MM-dd',
+      numBackups: 30,
       compress: true,
       keepFileExt: true
     }
@@ -23,7 +24,7 @@ log4js.configure({
   categories: {
     default: {
       appenders: ['console', 'file'],
-      level: 'debug'
+      level: process.env.LOG_LEVEL || 'info'
     }
   }
 })

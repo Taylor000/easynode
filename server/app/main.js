@@ -1,16 +1,16 @@
 import './logs.js'
 import { createServer } from './server.js'
 import initDB from './db.js'
+import { initOps } from './ops/index.js'
 import scheduleJob from './schedule/index.js'
-import { startActivation } from './utils/get-plus.js'
 import { disconnectAll as disconnectAgentHosts } from './ai/ssh.js'
 import { shutdownScheduledTasks } from './services/scheduled-task-service.js'
 
 async function main() {
   await initDB()
+  await initOps()
   await scheduleJob()
   createServer()
-  startActivation()
 }
 
 // agent 的 SSH 连接是池化的，进程退出时主动断开，避免在目标主机上留下

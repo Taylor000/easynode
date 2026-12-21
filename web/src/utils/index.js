@@ -187,7 +187,7 @@ export const generateSocketInstance = (path, config = { forceNew: false, reconne
     auth: {
       token: useStore().token
     },
-    path,
+    path: (process.env.basePath || '') + path,
     query: {
       ...query
     },

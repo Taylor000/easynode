@@ -1,5 +1,9 @@
 import { apiPrefix } from '../config/index.js'
 import { verifyAuthSync, enumLoginCode } from '../utils/verify-auth.js'
+import { KeyDB } from '../utils/db-class.js'
+const keyDB = new KeyDB().getInstance()
+// 首次登录必须修改密码：在此之前只允许访问以下接口
+const mustChangeAllowed = ['/user/profile', '/pwd', '/get-pub-pem', '/logout'].map(item => (apiPrefix + item))
 
 let whitePath = [
   '/login',
@@ -11,10 +15,8 @@ const useAuth = async (ctx, next) => {
   const { request, res, cookies } = ctx
   const { path, headers } = request
   if (whitePath.includes(path)) {
-    logger.info('白名单路由: ', path)
     return await next()
   }
-  logger.info('验证权限路由: ', path)
 
   const { token } = headers
   if (!token) return res.fail({ msg: '未登录(token)', status: 401 })
@@ -25,8 +27,14 @@ const useAuth = async (ctx, next) => {
   const { code } = await verifyAuthSync(token, session)
   let failMsg = ''
   switch (code) {
-    case enumLoginCode.SUCCESS:
+    case enumLoginCode.SUCCESS: {
+      const { mustChangePassword } = await keyDB.findOneAsync({})
+      if (mustChangePassword && !mustChangeAllowed.includes(path)) {
+        return res.fail({ msg: '首次登录必须先修改密码', status: 403, data: { code: 'MUST_CHANGE_PASSWORD' } })
+      }
+      ctx.state.sessionId = session
       return await next()
+    }
     case enumLoginCode.EXPIRES:
       failMsg = 'TOKEN已过期, 请重新登录'
       break

@@ -1,0 +1,34 @@
+.ops_page {
+  padding: 16px;
+  min-height: 100%;
+  box-sizing: border-box;
+
+  .ops_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+
+    h3 { margin: 0; font-size: 18px; }
+  }
+
+  .muted { color: var(--el-text-color-secondary); font-size: 13px; }
+  .mono, pre.output {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+  }
+  pre.output {
+    background: #1e1e1e;
+    color: #ddd;
+    padding: 10px;
+    border-radius: 6px;
+    max-height: 420px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 6px 0;
+  }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+}

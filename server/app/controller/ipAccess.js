@@ -1,4 +1,6 @@
 import { KeyDB } from '../utils/db-class.js'
+import { requireReauth } from '../ops/reauth.js'
+import { audit } from '../ops/audit.js'
 import { getClientIP } from '../utils/tools.js'
 import {
   IP_ACCESS_RULE_VERSION,
@@ -38,7 +40,10 @@ const getIpAccessRules = async (ctx) => {
 
 const saveIpAccessRules = async (ctx) => {
   const { res, request } = ctx
-  const { ipWhiteList, allowCurrentIpMismatch = false } = request.body || {}
+  // Server Ops Center: 修改访问白名单需再次认证；当前 IP 不在名单时一律拒绝保存（不提供"仍然保存"）
+  try { requireReauth(ctx) } catch (err) { return res.fail({ status: 403, msg: err.message, data: { code: err.code } }) }
+  const { ipWhiteList } = request.body || {}
+  const allowCurrentIpMismatch = false
   const keyData = await keyDB.findOneAsync({}) || {}
   const currentIp = getRequestIP(ctx)
   let normalizedRules
@@ -80,6 +85,7 @@ const saveIpAccessRules = async (ctx) => {
     }
   })
   setAllowedIpRules(normalizedRules, { legacyRules })
+  audit({ action: 'security.ip_allowlist', ip: currentIp, meta: { before: keyData.ipWhiteList || [], after: normalizedRules, enabled: normalizedRules.length > 0 } })
   res.success({
     msg: 'IP 访问规则已保存',
     data: {

@@ -1,5 +1,6 @@
 <template>
   <div class="view_container">
+    <div class="ops_notice" title="Server Ops Center 基于 EasyNode（BSL 1.1）修改，仅供内部使用">Server Ops Center · 基于 EasyNode</div>
     <AsideBox
       :discount="discount"
       :is-new="versionUpdate.isNew.value"
@@ -48,7 +49,6 @@
       </router-view>
     </main>
 
-    <AiEntry :enabled="$store.aiConfigLoaded && $store.aiConfig.ui?.petEnabled !== false" />
     <VersionUpdateDialog
       v-model="versionUpdate.visible.value"
       :current-version="versionUpdate.currentVersion.value"
@@ -66,7 +66,6 @@ import { Menu } from '@element-plus/icons-vue'
 import AsideBox from '@/components/aside-box.vue'
 import MenuList from '@/components/menuList.vue'
 import AccountMenu from '@/components/account-menu.vue'
-import AiEntry from '@/components/ai-entry.vue'
 import VersionUpdateDialog from '@/components/version-update-dialog.vue'
 import useVersionUpdate from '@/composables/useVersionUpdate'
 
@@ -103,12 +102,22 @@ onBeforeMount(getMainData)
 
 onMounted(() => {
   localStorage.removeItem('menuPosition')
-  versionUpdate.checkLatestVersion()
-  getPlusDiscount()
+  // Server Ops Center: 不进行外部版本检查与 Plus 查询
+  void getPlusDiscount
 })
 </script>
 
 <style lang="scss" scoped>
+.ops_notice {
+  position: fixed;
+  right: 14px;
+  bottom: 6px;
+  z-index: 10;
+  font-size: 11px;
+  color: var(--el-text-color-placeholder);
+  pointer-events: none;
+}
+
 .view_container {
   height: 100vh;
   display: flex;

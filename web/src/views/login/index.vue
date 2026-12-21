@@ -2,7 +2,8 @@
   <div class="login_container">
     <div class="login_box">
       <div>
-        <h2>EasyNode-{{ version }}</h2>
+        <h2>Server Ops Center</h2>
+        <div class="ops_sub">基于 EasyNode {{ version }}</div>
       </div>
       <div v-if="notKey">
         <el-alert title="Error: 用于加密的公钥获取失败，请尝试重新启动或部署服务" type="error" show-icon />
@@ -44,24 +45,17 @@
           <el-form-item v-show="false" prop="pwd" label="密码">
             <el-input v-model.trim="loginForm.pwd" />
           </el-form-item>
-          <el-form-item prop="mfa2Token" label="MFA2验证码">
+          <el-form-item prop="mfa2Token" label="两步验证码">
             <el-input
               v-model="loginForm.mfa2Token"
               type="text"
-              placeholder="MFA2应用上的6位数字(未设置可忽略)"
+              placeholder="TOTP 应用上的 6 位数字（未启用可留空）"
               autocomplete="off"
               :trigger-on-focus="false"
               clearable
               autofocus
               @keyup.enter="handleLogin"
             />
-          </el-form-item>
-          <el-form-item prop="jwtExpires" label="登录有效期">
-            <el-radio-group v-model="expireTime" class="management_choice_group login-indate">
-              <el-radio :value="expireEnum.THREE_DAY">3天</el-radio>
-              <el-radio :value="expireEnum.SEVEN_DAY">7天</el-radio>
-              <el-radio :value="expireEnum.THIRTY_DAY">30天</el-radio>
-            </el-radio-group>
           </el-form-item>
         </el-form>
       </div>
@@ -134,6 +128,11 @@ const handleLogin = () => {
       $store.setJwtToken(token)
       $store.setUser(loginName, deviceId)
       $message.success({ message: msg || 'success', center: true })
+      if (data.mustChangePassword) {
+        localStorage.setItem('mustChangePassword', '1')
+        return $router.push('/change-password')
+      }
+      localStorage.removeItem('mustChangePassword')
       if (isHttps) return $router.push('/')
       if (notHttpsTips) return $router.push('/')
       $messageBox.confirm(
@@ -172,6 +171,12 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
+.ops_sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
 .login_container {
   // min-height: 600px;
   height: 100vh;

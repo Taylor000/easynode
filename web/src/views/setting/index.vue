@@ -35,9 +35,7 @@ import Session from './components/session.vue'
 import IpAccess from './components/ip-access.vue'
 import User from './components/user.vue'
 import Notify from './components/notify.vue'
-import UserPlus from './components/user-plus.vue'
 import Proxy from './components/proxy.vue'
-import AiAgent from './components/ai-agent.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -67,7 +65,7 @@ const settingTabs = [
     label: '访问控制',
     name: 'ip-access',
     title: '访问控制',
-    description: '限制可以访问面板、WebSocket 与 RDP 服务的来源 IP。',
+    description: '限制可以访问后台与 WebSocket 的来源 IP；列表为空表示不限制。修改需再次验证密码。',
     component: IpAccess,
     layout: 'standard',
     lazy: true
@@ -88,24 +86,6 @@ const settingTabs = [
     description: '集中维护远程连接使用的代理节点。',
     component: Proxy,
     layout: 'wide',
-    lazy: false
-  },
-  {
-    label: 'AI 助手',
-    name: 'ai-agent',
-    title: 'AI 助手',
-    description: '配置模型服务、外部工具和主机权限策略。',
-    component: AiAgent,
-    layout: 'ai',
-    lazy: true
-  },
-  {
-    label: 'Plus 激活',
-    name: 'plus',
-    title: 'Plus 激活',
-    description: '管理授权状态、设备额度与 Plus 专属功能。',
-    component: UserPlus,
-    layout: 'standard',
     lazy: false
   },
 ]

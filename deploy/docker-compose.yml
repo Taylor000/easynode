@@ -1,0 +1,54 @@
+# Server Ops Center — 部署编排（不含 watchtower / guacd；镜像固定版本，不自动更新）
+name: server-ops
+
+services:
+  app:
+    image: server-ops-center:${APP_VERSION:-1.0.0}
+    container_name: server-ops-center
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:13800:8082"   # 仅监听本机，由 Nginx 反向代理
+    env_file: .env
+    environment:
+      HTTP_PORT: 8082
+      ENABLE_HTTPS: 0
+      BASE_PATH: /admin
+      MASTER_KEY_FILE: /run/secrets/master_key
+      BACKUP_KEY_FILE: /run/secrets/backup_key
+      INIT_ADMIN_PASSWORD_FILE: /run/secrets/initial_admin_password
+      KOMARI_API_KEY_FILE: /run/secrets/komari_api_key
+      BACKUP_DIR: /backups
+      ARTIFACTS_DIR: /artifacts
+    volumes:
+      - ./data:/easynode/app/db
+      - ./logs:/easynode/app/logs
+      - ./backups:/backups
+      - ./artifacts:/artifacts:ro
+      - ./secrets/master_key:/run/secrets/master_key:ro
+      - ./secrets/backup_key:/run/secrets/backup_key:ro
+      - ./secrets/initial_admin_password:/run/secrets/initial_admin_password:ro
+      - ./secrets/komari_api_key:/run/secrets/komari_api_key:ro
+    tmpfs:
+      - /easynode/app/socket/sftp-cache:uid=10013,gid=10013,mode=0700,size=1100m
+      - /tmp:uid=10013,gid=10013,mode=1777,size=64m
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    pids_limit: 512
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+    networks:
+      - ops
+
+networks:
+  ops:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.238.0/24

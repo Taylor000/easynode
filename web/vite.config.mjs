@@ -10,11 +10,14 @@ import { codeInspectorPlugin } from 'code-inspector-plugin'
 
 const serviceURI = 'http://localhost:8082/'
 // const serviceURI = 'https://localhost:8092/'
-const serviceApiPrefix = '/api/v1'
-const sftpCachePrefix = '/sftp-cache'
+// Server Ops Center: 后台挂载在 /admin 子路径下
+const basePath = '/admin'
+const serviceApiPrefix = basePath + '/api/v1'
+const sftpCachePrefix = basePath + '/sftp-cache'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  base: basePath + '/',
   server: {
     host: '0.0.0.0',
     port: 18090,
@@ -52,7 +55,8 @@ export default defineConfig({
   define: {
     'process.env': {
       serviceURI,
-      serviceApiPrefix
+      serviceApiPrefix,
+      basePath
     }
   },
   plugins: [

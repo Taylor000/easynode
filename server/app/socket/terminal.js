@@ -1,4 +1,6 @@
 import path, { dirname } from 'node:path'
+import { assertTrusted, makeHostVerifier } from '../ops/host-keys.js'
+import { getSetting } from '../ops/settings.js'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import ssh2Module from 'ssh2'
@@ -187,7 +189,15 @@ async function getConnectionOptions(hostId) {
   const hostInfo = await hostListDB.findOneAsync({ _id: hostId })
   if (!hostInfo) throw new Error(`Host with ID ${ hostId } not found`)
   let { authType, host, port, username, name } = hostInfo
-  let authInfo = { host, port, username }
+  // Server Ops Center: 主机指纹校验（不可关闭）+ 连接超时/保活
+  assertTrusted(host, port)
+  let authInfo = {
+    host, port, username,
+    hostVerifier: makeHostVerifier(host, port),
+    readyTimeout: Number(getSetting('ssh.authTimeoutSec')) * 1000,
+    keepaliveInterval: Number(getSetting('ssh.keepaliveSec')) * 1000,
+    keepaliveCountMax: 3
+  }
   try {
     if (authType === 'credential') {
       let credentialId = await AESDecryptAsync(hostInfo[authType])
@@ -195,7 +205,7 @@ async function getConnectionOptions(hostId) {
       authInfo.authType = sshRecord.authType
       authInfo[authInfo.authType] = await AESDecryptAsync(sshRecord[authInfo.authType])
       if (authInfo.authType === 'privateKey' && sshRecord.openSSHKeyPassword) {
-        authInfo.passphrase = sshRecord.openSSHKeyPassword
+        authInfo.passphrase = await AESDecryptAsync(sshRecord.openSSHKeyPassword)
       }
     } else {
       authInfo.authType = authType
@@ -341,8 +351,8 @@ async function handleProxyAndJumpHostConnection(options) {
     }
     // 跳板机连接
     else if (proxyType === 'jumpHosts' && Array.isArray(jumpHosts) && jumpHosts.length > 0) {
-      const { connectByJumpHosts = null } = (await decryptAndExecuteAsync(path.join(currentDir, 'plus.js'))) || {}
-      if (!connectByJumpHosts) throw new Error('Plus功能解锁失败: connectByJumpHosts')
+      const connectByJumpHosts = null
+      if (!connectByJumpHosts) throw new Error('跳板机功能依赖 EasyNode Plus 加密模块，Server Ops Center 已禁用')
       const jumpHostResult = await connectByJumpHosts(jumpHosts, targetConnectionOptions.host, targetConnectionOptions.port, socket)
       if (jumpHostResult) {
         targetConnectionOptions.sock = jumpHostResult.sock

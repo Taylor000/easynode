@@ -27,11 +27,17 @@ import {
   Key,
   Setting,
   ScaleToOriginal,
-  Monitor,
   ArrowRight,
-  Pointer,
   FolderOpened,
-  Timer
+  Odometer,
+  Platform,
+  Lightning,
+  List,
+  MagicStick,
+  DataLine,
+  Document,
+  Tickets,
+  Tools
   // FolderOpened
 } from '@element-plus/icons-vue'
 
@@ -53,8 +59,13 @@ const emit = defineEmits(['select',])
 const route = useRoute()
 
 const list = reactive([
+  { name: '仪表盘', icon: markRaw(Odometer), index: '/dashboard' },
+  { name: '服务器', icon: markRaw(Platform), index: '/ops-servers' },
+  { name: '快捷操作', icon: markRaw(Lightning), index: '/actions' },
+  { name: '任务中心', icon: markRaw(List), index: '/tasks' },
+  { name: '初始化向导', icon: markRaw(MagicStick), index: '/init' },
   {
-    name: '实例列表',
+    name: 'SSH 实例',
     icon: markRaw(IconMenu),
     index: '/server'
   },
@@ -62,11 +73,6 @@ const list = reactive([
     name: '远程终端',
     icon: markRaw(ScaleToOriginal),
     index: '/terminal'
-  },
-  {
-    name: '远程桌面',
-    icon: markRaw(Monitor),
-    index: '/rdp'
   },
   {
     name: '文件对传',
@@ -83,16 +89,10 @@ const list = reactive([
     icon: markRaw(ArrowRight),
     index: '/scripts'
   },
-  {
-    name: '批量指令',
-    icon: markRaw(Pointer),
-    index: '/onekey'
-  },
-  {
-    name: '定时任务',
-    icon: markRaw(Timer),
-    index: '/scheduled-tasks'
-  },
+  { name: 'Komari', icon: markRaw(DataLine), index: '/komari' },
+  { name: '操作模板', icon: markRaw(Document), index: '/templates' },
+  { name: '审计日志', icon: markRaw(Tickets), index: '/audit' },
+  { name: '运维设置', icon: markRaw(Tools), index: '/ops-settings' },
   {
     name: '系统设置',
     icon: markRaw(Setting),
@@ -105,7 +105,7 @@ const menuCollapse = computed(() => props.mode === 'horizontal' || props.forceEx
 const regex = /^\/([^\/]+)/
 const defaultActiveMenu = computed(() => {
   const match = route.path.match(regex)
-  return match[0]
+  return match ? match[0] : '/dashboard'
 })
 
 const handleSelect = (path) => {

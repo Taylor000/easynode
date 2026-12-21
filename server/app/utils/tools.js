@@ -9,114 +9,13 @@ import { plusServers } from './plus-server.js'
 import { isAllowedIp, normalizeIpAddress } from './ip-access.js'
 
 // 为空时请求本地IP
+// Server Ops Center: 不把登录 IP 发送给第三方归属地服务
 const getNetIPInfo = async (searchIp = '') => {
-  // console.log('searchIp:', searchIp)
-  if (isLocalIP(searchIp)) {
-    return {
-      ip: searchIp,
-      country: '本地',
-      city: '局域网',
-      error: null
-    }
-  }
-  try {
-    let date = Date.now()
-    let ipUrls = [
-      // 45次/分钟&支持中文(无限制)
-      `http://ip-api.com/json/${ searchIp }?lang=zh-CN`,
-      // 10000次/月&支持中文(依赖IP计算调用次数)
-      `http://ipwho.is/${ searchIp }?lang=zh-CN`,
-      // 1500次/天(依赖密钥, 超出自行注册)
-      `https://api.ipdata.co/${ searchIp }?api-key=c6d4d04d5f11f2cd0839ee03c47c58621d74e361c945b5c1b4f668f3`,
-      // 50000/月(依赖密钥, 超出自行注册)
-      `https://ipinfo.io/${ searchIp }/json?token=41c48b54f6d78f`,
-      // 1000次/天(依赖密钥, 超出自行注册)
-      `https://api.ipgeolocation.io/ipgeo?apiKey=105fc2c7e8864ec08b98e1ad4e8cbc6d&ip=${ searchIp }`,
-      // 1000次/天(依赖IP计算调用次数)
-      `https://ipapi.co${ searchIp ? `/${ searchIp }` : '' }/json`,
-      // 国内IP138提供(无限制)
-      `https://sp1.baidu.com/8aQDcjqpAAV3otqbppnN2DJv/api.php?query=${ searchIp }&resource_id=5809`
-    ]
-    let result = await Promise.allSettled(ipUrls.map(url => request.get(url)))
-
-    let [ipApi, ipwho, ipdata, ipinfo, ipgeolocation, ipApi01, ip138] = result
-
-    let searchResult = []
-    if (ipApi.status === 'fulfilled') {
-      let { query: ip, country, regionName, city } = ipApi.value?.data || {}
-      searchResult.push({ ip, country, city: `${ regionName } ${ city }`, date })
-    }
-
-    if (ipwho.status === 'fulfilled') {
-      let { ip, country, region: regionName, city } = ipwho.value?.data || {}
-      searchResult.push({ ip, country, city: `${ regionName } ${ city }`, date })
-    }
-
-    if (ipdata.status === 'fulfilled') {
-      let { ip, country_name: country, region: regionName, city } = ipdata.value?.data || {}
-      searchResult.push({ ip, country, city: `${ regionName } ${ city }`, date })
-    }
-
-    if (ipinfo.status === 'fulfilled') {
-      let { ip, country, region: regionName, city } = ipinfo.value?.data || {}
-      searchResult.push({ ip, country, city: `${ regionName } ${ city }`, date })
-    }
-
-    if (ipgeolocation.status === 'fulfilled') {
-      let { ip, country_name: country, state_prov: regionName, city } = ipgeolocation.value?.data || {}
-      searchResult.push({ ip, country, city: `${ regionName } ${ city }`, date })
-    }
-
-    if (ipApi01.status === 'fulfilled') {
-      let { ip, country_name: country, region: regionName, city } = ipApi01.value?.data || {}
-      searchResult.push({ ip, country, city: `${ regionName } ${ city }`, date })
-    }
-
-    if (ip138.status === 'fulfilled') {
-      let [res] = ip138.value?.data?.data || []
-      let { origip: ip, location: country, city = '', regionName = '' } = res || {}
-      searchResult.push({ ip, country, city: `${ regionName } ${ city }`, date })
-    }
-    console.log(searchResult)
-    let validInfo = searchResult.find(item => Boolean(item.country))
-    return validInfo || { ip: '获取IP信息API出错,请排查或更新API', country: '未知', city: '未知', date }
-  } catch (error) {
-    return {
-      ip: '未知',
-      country: '未知',
-      city: '未知',
-      error
-    }
-  }
+  if (isLocalIP(searchIp)) return { ip: searchIp, country: '本地', city: '局域网', error: null }
+  return { ip: searchIp, country: '未知', city: '未知', error: null }
 }
 
-const getLocalNetIP = async () => {
-  try {
-    let ipUrls = [
-      'http://whois.pconline.com.cn/ipJson.jsp?json=true',
-      'https://www.ip.cn/api/index?ip=&type=0',
-      'https://freeipapi.com/api/json'
-    ]
-    let result = await Promise.allSettled(ipUrls.map(url => axios.get(url)))
-    let [pconline, ipCN, freeipapi] = result
-    if (pconline.status === 'fulfilled') {
-      let ip = pconline.value?.data?.ip
-      if (ip) return ip
-    }
-    if (ipCN.status === 'fulfilled') {
-      let ip = ipCN.value?.data?.ip
-      if (ip) return ip
-    }
-    if (freeipapi.status === 'fulfilled') {
-      let ip = freeipapi.value?.data?.ipAddress
-      if (ip) return ip
-    }
-    return null
-  } catch (error) {
-    console.error('getIpInfo Error: ', error?.message || error)
-    return null
-  }
-}
+const getLocalNetIP = async () => null
 
 function isLocalIP(ip) {
   // Check if IPv4 or IPv6 address

@@ -1,3 +1,4 @@
+import useBasePath from './base-path.js' // /admin 入口
 import ipFilter from './ipFilter.js' // IP过滤
 import responseHandler from './response.js' // 统一返回格式, 错误捕获
 import useAuth from './auth.js' // 鉴权
@@ -11,6 +12,7 @@ import compress from './compress.js' // br/gzip压缩
 import history from './history.js' // vue-router的history模式
 
 export default [
+  useBasePath,
   ipFilter,
   useSftpCacheStatic, // SFTP缓存文件服务
   compress,

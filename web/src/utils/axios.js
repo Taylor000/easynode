@@ -1,14 +1,35 @@
 import axios from 'axios'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { RSAEncrypt } from './index.js'
 import router from '../router'
 import useStore from '../store'
 
 axios.defaults.timeout = 30 * 1000
 axios.defaults.withCredentials = true
-axios.defaults.baseURL = process.env.serviceApiPrefix || '/api/v1'
+axios.defaults.baseURL = process.env.serviceApiPrefix || '/admin/api/v1'
 
 const instance = axios.create()
 let authGeneration = 0
+
+// Server Ops Center: 敏感操作需再次输入密码（5 分钟内有效）
+let reauthPromise = null
+async function promptReauth() {
+  if (reauthPromise) return reauthPromise
+  reauthPromise = (async () => {
+    const { value: pwd } = await ElMessageBox.prompt('该操作属于敏感操作，请再次输入登录密码（5 分钟内有效）', '身份验证', {
+      inputType: 'password', confirmButtonText: '验证', cancelButtonText: '取消', inputValidator: v => Boolean(v) || '请输入密码'
+    })
+    const ciphertext = RSAEncrypt(pwd)
+    try {
+      await instance.post('/ops/reauth', { ciphertext }, { skipErrorMessage: true, skipReauth: true })
+    } catch (err) {
+      if (!/两步验证/.test(err.response?.data?.msg || '')) throw err
+      const { value: totp } = await ElMessageBox.prompt('请输入两步验证（TOTP）6 位验证码', '身份验证', { confirmButtonText: '验证', cancelButtonText: '取消' })
+      await instance.post('/ops/reauth', { ciphertext, totp }, { skipReauth: true })
+    }
+  })()
+  try { await reauthPromise } finally { reauthPromise = null }
+}
 
 function handleAuthFailure(error, skipErrorMessage) {
   const store = useStore()
@@ -56,6 +77,22 @@ instance.interceptors.response.use((response) => {
 
   if (response?.data?.data?.code === 'IP_ACCESS_DENIED') {
     window.location.reload()
+    return Promise.reject(error)
+  }
+
+  const opsCode = response?.data?.data?.code
+  if (opsCode === 'REAUTH_REQUIRED' && !error.config?.skipReauth) {
+    return promptReauth()
+      .then(() => instance({ ...error.config, skipReauth: true }))
+      .catch((err) => {
+        if (err === 'cancel' || err === 'close') ElMessage({ message: '已取消', type: 'info', center: true })
+        else if (err?.response?.data?.msg) ElMessage({ message: err.response.data.msg, type: 'error', center: true })
+        return Promise.reject(err)
+      })
+  }
+  if (opsCode === 'MUST_CHANGE_PASSWORD') {
+    localStorage.setItem('mustChangePassword', '1')
+    router.replace('/change-password')
     return Promise.reject(error)
   }
 

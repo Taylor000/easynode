@@ -11,52 +11,21 @@
           <el-icon class="user_icon"><User /></el-icon>
         </el-tooltip>
         <span v-else class="username" :title="user">{{ user || '用户' }}</span>
-        <span
-          v-if="!collapsed"
-          class="plus_entry"
-          title="Plus 激活"
-          @click.stop="gotoPlusPage"
-        >
-          <img
-            class="plus_icon"
-            src="@/assets/plus.png"
-            alt="PLUS"
-            :style="{ filter: isPlusActive ? 'grayscale(0%)' : 'grayscale(100%)' }"
-          >
-          <img
-            v-if="!isPlusActive && discount"
-            class="discount_badge"
-            src="@/assets/discount.png"
-            alt="Discount"
-          >
-        </span>
       </div>
     </el-badge>
 
     <template #dropdown>
       <el-dropdown-menu>
-        <el-dropdown-item @click="emit('open-version')">
+        <el-dropdown-item @click="$router.push('/change-password')">
           <div class="account_menu_item">
-            <span>版本更新</span>
-            <el-badge is-dot :hidden="!isNew" class="version_badge">
-              <el-icon><Refresh /></el-icon>
-            </el-badge>
+            <span>账户与密码</span>
+            <el-icon><User /></el-icon>
           </div>
         </el-dropdown-item>
         <el-dropdown-item @click="toggleTheme">
           <div class="account_menu_item">
             <span>主题切换</span>
             <el-icon><Sunny v-if="isDark" /><Moon v-else /></el-icon>
-          </div>
-        </el-dropdown-item>
-        <el-dropdown-item :disabled="savingAIPreferences || !$store.aiConfigLoaded" @click="toggleAIEntry">
-          <div class="account_menu_item">
-            <span>{{ aiEntryEnabled ? '隐藏 AI 助手' : '显示 AI 助手' }}</span>
-            <el-icon>
-              <Loading v-if="savingAIPreferences" class="is-loading" />
-              <Hide v-else-if="aiEntryEnabled" />
-              <View v-else />
-            </el-icon>
           </div>
         </el-dropdown-item>
         <el-dropdown-item v-if="showCollapse" @click="$store.setMenuCollapse()">

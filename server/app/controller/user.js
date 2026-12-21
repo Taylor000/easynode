@@ -8,7 +8,9 @@ import PackageJsonModule from '../../package.json' with { type: 'json' }
 const version = PackageJsonModule.version
 import getLicenseInfo from '../utils/get-plus.js'
 import { sendNoticeAsync } from '../utils/notify.js'
-import { InvalidCiphertextError, RSADecryptAsync, AESEncryptAsync, SHA1Encrypt, SHA256Encrypt } from '../utils/encrypt.js'
+import { InvalidCiphertextError, RSADecryptAsync, AESEncryptAsync, SHA1Encrypt, SHA256Encrypt, hashPassword, verifyPassword } from '../utils/encrypt.js'
+import { getSetting } from '../ops/settings.js'
+import { audit, logLogin } from '../ops/audit.js'
 import { getClientIP, getNetIPInfo, randomStr, requestWithFailover, timingSafeEqual } from '../utils/tools.js'
 import { KeyDB, PlusDB, SessionDB } from '../utils/db-class.js'
 import { RuntimeState } from '../utils/runtime-state.js'
@@ -78,6 +80,9 @@ const notifyLoginLocked = async (clientIp) => {
 }
 
 const failLoginAttempt = (ctx, clientIp, msg) => {
+  const loginName = String(ctx.request.body?.loginName || '')
+  logLogin({ username: loginName, ip: clientIp, ok: false, reason: msg, ua: ctx.get('user-agent') })
+  if (loginName) loginAttemptLimiter.recordFailure(`account:${ loginName.toLowerCase() }`)
   const lockStatus = loginAttemptLimiter.recordFailure(clientIp)
   if (lockStatus.locked) {
     if (lockStatus.justLocked) {
@@ -96,13 +101,16 @@ const login = async (ctx) => {
   const clientIp = getClientIP(ctx.socket?.remoteAddress, ctx.get('x-forwarded-for')) || 'unknown'
   const lockStatus = loginAttemptLimiter.getStatus(clientIp)
   if (lockStatus.locked) return respondLoginLocked(ctx, lockStatus)
+  const accountKey = `account:${ String(request.body?.loginName || '').toLowerCase() }`
+  const accountLock = loginAttemptLimiter.getStatus(accountKey)
+  if (accountLock.locked) return respondLoginLocked(ctx, accountLock)
 
   const body = request.body
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return failLoginAttempt(ctx, clientIp, '请求非法!')
   }
 
-  const { loginName, ciphertext, jwtExpires, mfa2Token } = body
+  let { loginName, ciphertext, jwtExpires, mfa2Token } = body
   const { header } = request
   if (
     typeof loginName !== 'string' || !loginName ||
@@ -112,8 +120,11 @@ const login = async (ctx) => {
     return failLoginAttempt(ctx, clientIp, '请求非法!')
   }
 
-  const jwtExpiresDuration = ALLOWED_JWT_EXPIRES[jwtExpires]
-  if (typeof jwtExpiresDuration !== 'number') return failLoginAttempt(ctx, clientIp, '请求非法!')
+  if (typeof ALLOWED_JWT_EXPIRES[jwtExpires] !== 'number') return failLoginAttempt(ctx, clientIp, '请求非法!')
+  // Server Ops Center: 会话绝对有效期统一为设置值（默认 24 小时）
+  const absoluteHours = Number(getSetting('session.absoluteHours')) || 24
+  const jwtExpiresDuration = absoluteHours * 60 * 60 * 1000
+  jwtExpires = `${ absoluteHours }h`
   const jwtExpireAt = Date.now() + jwtExpiresDuration
 
   let loginPwd
@@ -158,19 +169,15 @@ const login = async (ctx) => {
   }
 
   try {
-    // 统一使用SHA1加密验证
-    loginPwd = SHA1Encrypt(loginPwd)
-    const loginNameMatches = timingSafeEqual(loginName, user)
-    const passwordMatches = timingSafeEqual(loginPwd, pwd)
-    if (!loginNameMatches || !passwordMatches) {
-      return failLoginAttempt(ctx, clientIp, '用户名或密码错误')
+    // Server Ops Center: scrypt 校验；用户名不区分大小写，也可用邮箱登录
+    const nameOk = timingSafeEqual(loginName.toLowerCase(), user.toLowerCase()) ||
+      (keyRecord.email && timingSafeEqual(loginName.toLowerCase(), String(keyRecord.email).toLowerCase()))
+    const passwordOk = verifyPassword(loginPwd, pwd)
+    if (!nameOk || !passwordOk || keyRecord.disabled) {
+      return failLoginAttempt(ctx, clientIp, keyRecord.disabled ? '账号已停用' : '用户名或密码错误')
     }
   } catch {
     return failLoginAttempt(ctx, clientIp, '请求非法!')
-  }
-  if (loginName !== user || loginPwd !== pwd) {
-    failLoginAttempt(ctx, clientIp, '用户名或密码错误')
-    return
   }
 
   try {
@@ -182,13 +189,16 @@ const login = async (ctx) => {
       { jwtToken, userId }
     )
     loginAttemptLimiter.reset(clientIp)
+    loginAttemptLimiter.reset(accountKey)
+    logLogin({ username: user, ip: clientIp, ok: true, ua: header?.['user-agent'] || '' })
+    audit({ actor: user, ip: clientIp, action: 'auth.login' })
     ctx.cookies.set('session', session, {
       httpOnly: true,
       expires: new Date(jwtExpireAt),
       sameSite: 'strict',
       secure: cookieSecure
     })
-    return res.success({ data: { token, deviceId }, msg: '登录成功' })
+    return res.success({ data: { token, deviceId, mustChangePassword: Boolean(keyRecord.mustChangePassword) }, msg: '登录成功' })
   } catch (error) {
     logger.error('登录失败:', error)
     return res.fail({ status: 500, msg: '登录失败, 请查看服务端日志' })
@@ -243,22 +253,35 @@ const beforeLoginHandler = async (clientIp, jwtExpires, jwtExpireAt, agentInfo, 
 
 const updatePwd = async (ctx) => {
   const { res, request } = ctx
-  let { body: { oldLoginName, oldPwd, newLoginName, newPwd } } = request
-  let rsaOldPwd = await RSADecryptAsync(oldPwd)
-  oldPwd = SHA1Encrypt(rsaOldPwd)
+  let { body: { oldLoginName, oldPwd, newLoginName, newPwd, newEmail } } = request
   let keyObj = await keyDB.findOneAsync({})
   let { user, pwd } = keyObj
-  if (oldLoginName !== user || oldPwd !== pwd) return res.fail({ data: false, msg: '原用户名或密码校验失败' })
-  // 旧密钥校验通过，加密保存新密码
-  newPwd = SHA1Encrypt(await RSADecryptAsync(newPwd))
+  let clearOld
+  try { clearOld = await RSADecryptAsync(oldPwd) } catch { return res.fail({ data: false, msg: '请求非法' }) }
+  if (String(oldLoginName || '').toLowerCase() !== user.toLowerCase() || !verifyPassword(clearOld, pwd)) {
+    return res.fail({ data: false, msg: '原用户名或密码校验失败' })
+  }
+  newLoginName = String(newLoginName || '').trim()
+  if (!/^[A-Za-z0-9_.@-]{2,64}$/.test(newLoginName)) return res.fail({ data: false, msg: '用户名只能包含字母、数字及 _ . @ -，长度 2-64' })
+  let clearNew
+  try { clearNew = await RSADecryptAsync(newPwd) } catch { return res.fail({ data: false, msg: '请求非法' }) }
+  const minLen = Number(getSetting('password.minLength')) || 8
+  // 项目约束：最少 8 位，不做其他复杂度限制
+  if (typeof clearNew !== 'string' || clearNew.length < minLen) return res.fail({ data: false, msg: `新密码至少 ${ minLen } 位` })
+  if (newEmail !== undefined) {
+    newEmail = String(newEmail || '').trim()
+    if (newEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return res.fail({ data: false, msg: '邮箱格式不正确' })
+    keyObj.email = newEmail
+  }
   keyObj.user = newLoginName
-  keyObj.pwd = newPwd
+  keyObj.pwd = hashPassword(clearNew)
+  keyObj.mustChangePassword = false
+  keyObj.passwordChangedAt = Date.now()
   keyObj.jwtToken = randomStr(32)
   await keyDB.updateAsync({ _id: keyObj._id }, { $set: keyObj })
   try {
     await revokeAllSessions(sessionDB)
   } finally {
-    // 已建立的长连接不会再次经过鉴权，必须主动断开。
     disconnectAllSessionConnections()
   }
   ctx.cookies.set('session', '', {
@@ -267,19 +290,20 @@ const updatePwd = async (ctx) => {
     sameSite: 'strict',
     secure: cookieSecure
   })
+  const ip = getClientIP(ctx.socket?.remoteAddress, ctx.get('x-forwarded-for'))
+  audit({ actor: newLoginName, ip, action: 'auth.update_account', meta: { oldUser: user, newUser: newLoginName, emailChanged: newEmail !== undefined } })
   sendNoticeAsync('updatePwd', '用户密码修改提醒', `原用户名：${ user }\n更新用户名: ${ newLoginName }`)
   res.success({ data: true, msg: '修改成功，请重新登录' })
 }
 
+const getProfile = async ({ res }) => {
+  const { user, email = '', mustChangePassword = false, enableMFA2 = false, passwordChangedAt = 0 } = await keyDB.findOneAsync({})
+  res.success({ data: { username: user, email, mustChangePassword, enableMFA2, passwordChangedAt } })
+}
+
 const getEasynodeVersion = async ({ res }) => {
-  try {
-    // const { data } = await axios.get('https://api.github.com/repos/chaos-zhu/easynode/releases/latest')
-    const { data } = await axios.get('https://get-easynode-latest-version.chaoszhu.workers.dev/version')
-    res.success({ data, msg: 'success' })
-  } catch (error) {
-    logger.error('Failed to fetch Easynode latest version:', error)
-    res.fail({ msg: 'Failed to fetch Easynode latest version' })
-  }
+  // Server Ops Center: 不连外部检查更新（禁止自动更新）
+  res.success({ data: { version, upstream: 'EasyNode', checkDisabled: true }, msg: 'success' })
 }
 
 let tempSecret = null
@@ -442,6 +466,7 @@ const releasePlusDevice = async ({ res, request }) => {
 }
 
 export {
+  getProfile,
   login,
   getpublicKey,
   updatePwd,

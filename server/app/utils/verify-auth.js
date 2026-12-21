@@ -4,6 +4,8 @@ import { isAllowedIp, getClientIP } from '../utils/tools.js'
 import { SHA256Encrypt } from '../utils/encrypt.js'
 import { KeyDB, SessionDB } from './db-class.js'
 const keyDB = new KeyDB().getInstance()
+import { getSetting } from '../ops/settings.js'
+const sessionLastSeen = new Map()
 const sessionDB = new SessionDB().getInstance()
 
 const enumLoginCode = {
@@ -49,6 +51,16 @@ const verifyAuthSync = async (token, session) => {
       return { code: enumLoginCode.ERROR_TOKEN, success: false }
     }
 
+    // Server Ops Center: 空闲超时（默认 2 小时）
+    const idleMs = (Number(getSetting('session.idleMin')) || 120) * 60 * 1000
+    const last = sessionLastSeen.get(session)
+    const now = Date.now()
+    if (last && now - last > idleMs) {
+      sessionLastSeen.delete(session)
+      await sessionDB.updateAsync({ session }, { $set: { revoked: true } })
+      return { code: enumLoginCode.SID_EXPIRES, success: false }
+    }
+    sessionLastSeen.set(session, now)
     return { code: enumLoginCode.SUCCESS, success: true } // 验证成功
   } catch (err) {
     if (err.name === 'TokenExpiredError') return { code: enumLoginCode.EXPIRES, success: false }

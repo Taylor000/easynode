@@ -1,6 +1,7 @@
 import NodeRSA from 'node-rsa'
 import { randomStr } from './utils/tools.js'
-import { AESEncryptAsync, SHA1Encrypt } from './utils/encrypt.js'
+import fs from 'node:fs'
+import { AESEncryptAsync, hashPassword, loadMasterKey } from './utils/encrypt.js'
 import { KeyDB, GroupDB, NotifyDB, NotifyConfigDB, ScriptGroupDB } from './utils/db-class.js'
 import { initializeOrderSystem } from './services/order-service.js'
 import {
@@ -50,12 +51,21 @@ async function initKeyDB() {
     return
   }
 
-  const randomUsername = randomStr(8)
-  const randomPassword = randomStr(8)
+  // Server Ops Center: 默认管理员 ting；初始密码由部署脚本写入宿主机受限文件，绝不输出到日志
+  const initPwdFile = process.env.INIT_ADMIN_PASSWORD_FILE || '/run/secrets/initial_admin_password'
+  let initialPassword = ''
+  try {
+    initialPassword = fs.readFileSync(initPwdFile, 'utf8').trim()
+  } catch (err) {
+    throw new Error(`首次初始化需要初始密码文件 ${ initPwdFile }（${ err.code || err.message }），请运行部署脚本生成`)
+  }
+  if (initialPassword.length < 8) throw new Error('初始密码文件内容少于 8 位')
 
   let newConfig = {
-    user: randomUsername,
-    pwd: SHA1Encrypt(randomPassword),
+    user: process.env.INIT_ADMIN_USERNAME || 'ting',
+    email: process.env.INIT_ADMIN_EMAIL || 'admin@example.com',
+    pwd: hashPassword(initialPassword),
+    mustChangePassword: true,
     commonKey: randomStr(32),
     jwtToken: randomStr(32),
     ipWhiteList: [],
@@ -64,22 +74,16 @@ async function initKeyDB() {
     publicKey: '',
     privateKey: ''
   }
+  initialPassword = ''
   await keyDB.insertAsync(newConfig)
   let key = new NodeRSA({ b: 2048 })
   key.setOptions({ encryptionScheme: 'pkcs1', environment: 'browser' })
   let privateKey = key.exportKey('pkcs1-private-pem')
   let publicKey = key.exportKey('pkcs8-public-pem')
-  newConfig.privateKey = await AESEncryptAsync(privateKey, newConfig.commonKey) // 加密私钥
-  newConfig.publicKey = publicKey // 公开公钥
+  newConfig.privateKey = await AESEncryptAsync(privateKey) // AES-256-GCM（主密钥）
+  newConfig.publicKey = publicKey
   await keyDB.updateAsync({}, { $set: newConfig }, { upsert: true })
-
-  // 在控制台打印随机生成的账号密码
-  logger.info('========================================')
-  logger.info('EasyNode 默认登录凭据 (请及时更改):')
-  logger.info(`用户名: ${ randomUsername }`)
-  logger.info(`密码: ${ randomPassword }`)
-  logger.info('========================================')
-
+  logger.info(`已初始化默认管理员 ${ newConfig.user }（初始密码见宿主机 secrets 目录，首次登录必须修改）`)
 }
 
 async function initGroupDB() {
@@ -187,6 +191,7 @@ async function initScriptGroupDB() {
 }
 
 export default async () => {
+  loadMasterKey() // 主密钥缺失时直接拒绝启动
   await initKeyDB()
   await initNotifyDB()
   await initGroupDB()

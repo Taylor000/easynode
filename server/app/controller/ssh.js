@@ -21,7 +21,7 @@ async function getSSHList({ res }) {
 const addSSH = async ({ res, request }) => {
   let { body: { name, authType, password, privateKey, openSSHKeyPassword, tempKey } } = request
   let record = { name, authType, password, privateKey }
-  if (openSSHKeyPassword) record.openSSHKeyPassword = openSSHKeyPassword
+  if (openSSHKeyPassword) record.openSSHKeyPassword = await AESEncryptAsync(openSSHKeyPassword)
   if (!name || !record[authType]) return res.fail({ data: false, msg: '参数错误' })
   let count = await credentialsDB.countAsync({ name })
   if (count > 0) return res.fail({ data: false, msg: '已存在同名凭证' })
@@ -37,17 +37,19 @@ const addSSH = async ({ res, request }) => {
 const updateSSH = async ({ res, request }) => {
   let { body: { id, name, authType, password, privateKey, openSSHKeyPassword, date, tempKey } } = request
   let record = { name, authType, password, privateKey, date }
-  if (openSSHKeyPassword) record.openSSHKeyPassword = openSSHKeyPassword
+  if (openSSHKeyPassword) record.openSSHKeyPassword = await AESEncryptAsync(openSSHKeyPassword)
+  else delete record.openSSHKeyPassword
   if (!id || !name) return res.fail({ data: false, msg: '请输入凭据名称' })
   let oldRecord = await credentialsDB.findOneAsync({ _id: id })
   if (!oldRecord) return res.fail({ data: false, msg: '凭证不存在' })
+  // 私钥未更换时保留原口令
+  if (!record.openSSHKeyPassword && !privateKey && oldRecord.openSSHKeyPassword) record.openSSHKeyPassword = oldRecord.openSSHKeyPassword
   // 判断原记录是否存在当前更新记录的认证方式
   if (!oldRecord[authType] && !record[authType]) return res.fail({ data: false, msg: `请输入${ authType === 'password' ? '密码' : '密钥' }` })
   if (!record[authType] && oldRecord[authType]) {
     record[authType] = oldRecord[authType]
   } else {
     const clearTempKey = await RSADecryptAsync(tempKey)
-    console.log('clearTempKey:', clearTempKey)
     const clearSSHKey = await AESDecryptAsync(record[authType], clearTempKey)
     record[authType] = await AESEncryptAsync(clearSSHKey)
   }

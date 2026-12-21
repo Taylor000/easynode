@@ -314,5 +314,21 @@ export default {
   },
   updateTerminalSessionConfig(data) {
     return axios({ url: '/terminal-session-config', method: 'post', data })
+  },
+  // ---------- Server Ops Center ----------
+  opsGet(path, params = {}, config = {}) {
+    return axios({ url: '/ops' + path, method: 'get', params, ...config })
+  },
+  opsPost(path, data = {}, config = {}) {
+    return axios({ url: '/ops' + path, method: 'post', data, ...config })
+  },
+  opsPut(path, data = {}, config = {}) {
+    return axios({ url: '/ops' + path, method: 'put', data, ...config })
+  },
+  opsDelete(path, config = {}) {
+    return axios({ url: '/ops' + path, method: 'delete', ...config })
+  },
+  getProfile() {
+    return axios({ url: '/user/profile', method: 'get' })
   }
 }

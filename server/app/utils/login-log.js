@@ -1,4 +1,4 @@
-const LOGIN_LOG_RETENTION_DAYS = 90
+const LOGIN_LOG_RETENTION_DAYS = 30 // Server Ops Center: 所有日志 30 天
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const pruneLoginLogs = (sessionStore, now = Date.now()) => {

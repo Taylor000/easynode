@@ -1253,7 +1253,7 @@ const connectSftp = () => {
       if (task) {
         task.status = 'completed'
         task.progress = 100
-        task.downloadUrl = `/sftp-cache/${ taskId }/${ encodeURIComponent(fileName) }`
+        task.downloadUrl = `${ process.env.basePath || '' }/sftp-cache/${ taskId }/${ encodeURIComponent(fileName) }`
         downloadFile(task)
       }
     })

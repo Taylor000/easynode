@@ -35,6 +35,7 @@ const config = {
   terminalSessionDBPath: path.join(process.cwd(),'app/db/terminal-session.db'),
   scheduledTaskDBPath: path.join(process.cwd(),'app/db/scheduled-task.db'),
   scheduledTaskRunDBPath: path.join(process.cwd(),'app/db/scheduled-task-run.db'),
+  basePath: (process.env.BASE_PATH || '/admin').replace(/\/+$/, ''),
   apiPrefix: '/api/v1',
   logConfig: {
     outDir: path.join(process.cwd(),'./app/db/logs'),
@@ -77,6 +78,7 @@ export const {
   terminalSessionDBPath,
   scheduledTaskDBPath,
   scheduledTaskRunDBPath,
+  basePath,
   apiPrefix,
   logConfig
 } = config

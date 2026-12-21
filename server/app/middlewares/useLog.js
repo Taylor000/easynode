@@ -11,7 +11,8 @@ const SENSITIVE_BODY_KEYS = [
   'password', 'pwd', 'code', 'captcha', 'token',
   'oldloginname', 'oldpwd', 'newloginname', 'newpwd',
   'loginname', 'ciphertext', 'jwtexpires', 'mfa2token',
-  'encryptedkey', 'privatekey', 'passphrase', 'secret', 'authorization'
+  'encryptedkey', 'privatekey', 'passphrase', 'secret', 'authorization',
+  'secrets', 'apikey', 'api_key', 'opensshkeypassword', 'tempkey', 'newpassword', 'currentpassword'
 ]
 
 const MAX_BODY_LOG_LEN = 1000 // 请求 body 最多记录长度

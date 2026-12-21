@@ -1,6 +1,7 @@
-const DEFAULT_MAX_ATTEMPTS = 3 // 最大重试次数
-const DEFAULT_LOCK_DURATION_MS = 10 * 60 * 1000 // 封锁时间
-const DEFAULT_MAX_ENTRIES = 100 // 最大记录 IP 数
+const DEFAULT_MAX_ATTEMPTS = 5 // Server Ops Center: 15 分钟内失败 5 次
+const DEFAULT_LOCK_DURATION_MS = 15 * 60 * 1000 // 锁定 15 分钟
+const FAILURE_WINDOW_MS = 15 * 60 * 1000 // 失败计数窗口
+const DEFAULT_MAX_ENTRIES = 1000 // 最大记录数（IP 与账号）
 
 class LoginAttemptLimiter {
   constructor({
@@ -46,6 +47,12 @@ class LoginAttemptLimiter {
     if (record?.lockedUntil > now) {
       record.lastActivityAt = now
       return this.#status(record)
+    }
+
+    // 超出计数窗口的旧失败不再累计
+    if (record && !(record.lockedUntil > now) && now - record.lastActivityAt > FAILURE_WINDOW_MS) {
+      this.records.delete(ip)
+      record = null
     }
 
     if (!record) {

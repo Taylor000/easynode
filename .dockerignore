@@ -12,4 +12,9 @@ plan.md
 .env
 .env.local
 .git
-doc_images
+doc_imagesserver/node_modules
+web/node_modules
+native
+plan
+**/.env*
+secrets

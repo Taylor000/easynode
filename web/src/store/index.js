@@ -103,11 +103,9 @@ const useStore = defineStore('global', {
     },
     async getMainData() {
       await Promise.all([
-        this.getAIConfig(),
         this.getHostCatalog(),
         this.getSSHList(),
         this.getScriptCatalog(),
-        this.getPlusInfo(),
         this.getProxyList(),
         this.getTerminalSettings(),
         this.getServerListConfig(),

@@ -161,10 +161,8 @@ const handleCurrentIpMismatch = async (error) => {
       '当前 IP 不在规则中',
       {
         confirmButtonText: '加入当前 IP 并保存',
-        cancelButtonText: '仍然保存',
-        distinguishCancelAndClose: true,
-        type: 'warning',
-        cancelButtonClass: 'el-button--danger'
+        cancelButtonText: '取消',
+        type: 'warning'
       }
     )
     action = 'confirm'
@@ -175,9 +173,8 @@ const handleCurrentIpMismatch = async (error) => {
   if (action === 'confirm') {
     allowedIPs.value = normalizeIpAccessRules([...allowedIPs.value, blockedIp,])
     await persistRules(false)
-  } else if (action === 'cancel') {
-    await persistRules(true)
   }
+  // Server Ops Center: 不允许保存会把当前 IP 锁在外面的规则；如需恢复访问，在宿主机执行 scripts/allowlist.js --disable
 }
 
 const handleSaveRules = async () => {
