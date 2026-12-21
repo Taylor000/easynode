@@ -53,6 +53,9 @@
         </el-card>
       </el-col>
     </el-row>
+    <BatchResultDialog v-model="importResult.visible" title="Komari 导入结果" :summary="importResult.summary" :rows="importResult.rows">
+      <template #footer><el-button @click="$router.push('/ops-servers')">去服务器总览</el-button></template>
+    </BatchResultDialog>
   </div>
 </template>
 
@@ -61,10 +64,12 @@ import { ref, reactive, computed, onMounted, onActivated } from 'vue'
 import { ElMessage } from 'element-plus'
 import $api from '@/api'
 import PageHeader from './components/page-header.vue'
+import BatchResultDialog from '@/components/batch-result-dialog.vue'
 import { fmtTime } from './common.js'
 
 const cfg = ref({})
 const form = reactive({ baseUrl: '', apiKey: '', syncIntervalMin: 5 })
+const importResult = reactive({ visible: false, summary: '', rows: [] })
 const nodes = ref([])
 const logs = ref([])
 const selected = ref([])
@@ -99,7 +104,7 @@ async function sync() {
 }
 async function importSel() {
   const { data } = await $api.opsPost('/komari/import', { uuids: selected.value.map(n => n.uuid) })
-  ElMessage.success(`已导入 ${ data.created.length } 台，跳过 ${ data.skipped.length } 台。请在「SSH 实例」中补充 SSH 凭据。`)
+  Object.assign(importResult, { visible: true, summary: `新增 ${ data.created.length } 台，跳过 ${ data.skipped.length } 台。可到「服务器总览 → 批量配置 SSH」统一设置凭据。`, rows: data.results || [] })
   load()
 }
 onMounted(load)

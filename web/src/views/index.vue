@@ -83,14 +83,6 @@ async function getMainData() {
   }
 }
 
-async function getPlusDiscount() {
-  try {
-    const { data } = await $api.getPlusDiscount()
-    discount.value = data?.discount || false
-  } catch (error) {
-    console.warn('获取 Plus 优惠信息失败:', error.message)
-  }
-}
 
 function openMobileVersionDialog() {
   mobileMenuVisible.value = false
@@ -101,8 +93,6 @@ onBeforeMount(getMainData)
 
 onMounted(() => {
   localStorage.removeItem('menuPosition')
-  // Server Ops Center: 不进行外部版本检查与 Plus 查询
-  void getPlusDiscount
 })
 </script>
 

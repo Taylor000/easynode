@@ -88,7 +88,6 @@
       />
     </div>
     <div v-else class="not_plus_active_wrapper">
-      <PlusLimitTip />
     </div>
   </div>
 </template>
@@ -98,7 +97,6 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, getCurrentI
 import { Close } from '@element-plus/icons-vue'
 import { terminalStatusList, terminalStatus } from '@/utils/enum'
 import ScriptInput from './script-input.vue'
-import PlusLimitTip from '@/components/common/PlusLimitTip.vue'
 import TerminalWorkspaceBackground from './terminal-workspace-background.vue'
 import ServerStatusBar from './server-status-bar.vue'
 import { useContextMenu } from '@/composables/useContextMenu'

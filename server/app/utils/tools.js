@@ -5,7 +5,6 @@ import net from 'node:net'
 import iconv from 'iconv-lite'
 import axios from 'axios'
 const request = axios.create({ timeout: 3000 })
-import { plusServers } from './plus-server.js'
 import { isAllowedIp, normalizeIpAddress } from './ip-access.js'
 
 // 为空时请求本地IP
@@ -267,51 +266,6 @@ const ping = (ip, timeout = 5000) => {
   })
 }
 
-async function requestWithFailover(path, options = {}, timeout = 5000) {
-  const { method = 'GET', headers = {}, body = null } = options
-
-  for (let i = 0; i < plusServers.length; i++) {
-    const server = plusServers[i]
-    try {
-      const response = await fetch(server + path, {
-        method,
-        headers,
-        body,
-        signal: AbortSignal.timeout(timeout)
-      })
-
-      // 200+
-      if (response.ok || response.status === 403) {
-        return response
-      }
-      // 403
-      if (response.status === 403) {
-        logger.info(`Plus服务: ${ i + 1 }/${ plusServers.length }: ${ server }${ path } 响应失败，状态码: ${ response.status }`)
-        return response
-      }
-
-      // 尝试下一个服务器
-      if (i < plusServers.length - 1) {
-        logger.info(`Plus服务: ${ i + 1 }/${ plusServers.length }: ${ server }${ path } 响应状态码 ${ response.status }，尝试下一个服务器`)
-        continue
-      }
-
-      // 最后一个服务失败了
-      throw new Error(`Plus服务: 所有服务器请求失败: ${ response.status }`)
-
-    } catch (error) {
-      // 如果不是最后一个服务，尝试下一个服务器[防止异常报错]
-      if (i < plusServers.length - 1) {
-        // logger.info(`Plus服务: ${ i + 1 }/${ plusServers.length }: ${ server }${ path } 请求失败: ${ error.message }，尝试下一个服务器`)
-        continue
-      }
-      // 如果是最后一个服务器，抛出错误
-      logger.error(`Plus服务: 所有服务器请求失败: ${ error.message }`)
-      throw error
-    }
-  }
-}
-
 const timingSafeEqual = (a, b) => {
   const bufA = Buffer.from(a)
   const bufB = Buffer.from(b)
@@ -343,6 +297,5 @@ export {
   isAllowedIp,
   parsePingTime,
   ping,
-  requestWithFailover,
   timingSafeEqual
 }

@@ -1,7 +1,7 @@
 import { getSSHList, addSSH, updateSSH, removeSSH, getCommand, decryptPrivateKey, getRdpToken } from '../controller/ssh.js'
 import { getSftpFavorites, addSftpFavorite, removeSftpFavorite } from '../controller/sftp.js'
 import { addHost, updateHost, batchUpdateHost, removeHost, importHost, updateLastConnectTime } from '../controller/host.js'
-import { getProfile, login, getpublicKey, updatePwd, getEasynodeVersion, getMFA2Status, getMFA2Code, enableMFA2, disableMFA2, getPlusInfo, getPlusDiscount, getPlusConf, updatePlusKey, getPlusDevices, releasePlusDevice } from '../controller/user.js'
+import { getProfile, login, getpublicKey, updatePwd, getEasynodeVersion, getMFA2Status, getMFA2Code, enableMFA2, disableMFA2 } from '../controller/user.js'
 import { getNotifyConfig, updateNotifyConfig, getNotifyList, updateNotifyList } from '../controller/notify.js'
 import { addGroupList, updateGroupList, removeGroup } from '../controller/group.js'
 import { getLocalScriptList, addScript, updateScriptList, removeScript, batchRemoveScript, importScript } from '../controller/scripts.js'
@@ -152,36 +152,6 @@ const user = [
     path: '/mfa2-disable',
     controller: disableMFA2
   },
-  {
-    method: 'get',
-    path: '/plus-info',
-    controller: getPlusInfo
-  },
-  {
-    method: 'get',
-    path: '/plus-discount',
-    controller: getPlusDiscount
-  },
-  {
-    method: 'get',
-    path: '/plus-devices',
-    controller: getPlusDevices
-  },
-  {
-    method: 'post',
-    path: '/plus-release',
-    controller: releasePlusDevice
-  },
-  {
-    method: 'get',
-    path: '/plus-conf',
-    controller: getPlusConf
-  },
-  {
-    method: 'post',
-    path: '/plus-conf',
-    controller: updatePlusKey
-  }
 ]
 const notify = [
   {
@@ -516,14 +486,10 @@ const sftp = [
   { method: 'delete', path: '/sftp/favorites/:hostId', controller: removeSftpFavorite }
 ]
 
-// Server Ops Center: 以下 EasyNode 功能不纳入 V1（AI、RDP、Plus、定时任务、原生 App、旧版一键指令）
-const DISABLED_PATHS = new Set([
-  '/get-rdp-token', '/plus-devices', '/plus-release', '/plus-conf'
-])
+// Server Ops Center: 以下 EasyNode 功能不纳入 V1（AI、RDP、定时任务、原生 App、旧版一键指令）；Plus 授权体系已整体移除
+const DISABLED_PATHS = new Set(['/get-rdp-token'])
 const disabledGroups = [aiConfig, agentMcp, scheduledTasks, native, onekey]
-const plusStubs = [
-  { method: 'get', path: '/plus-info', controller: ({ res }) => res.success({ data: { key: '', active: false, status: 'unset', needRestart: false, tokenExpireAt: 0, error: '' } }) },
-  { method: 'get', path: '/plus-discount', controller: ({ res }) => res.success({ data: { discount: false } }) },
+const extraRoutes = [
   { method: 'get', path: '/user/profile', controller: getProfile }
 ]
 
@@ -542,8 +508,8 @@ const enabledRoutes = [].concat(
   serverListConfig,
   terminal,
   sftp
-).filter(item => !DISABLED_PATHS.has(item.path) && !['/plus-info', '/plus-discount'].includes(item.path))
+).filter(item => !DISABLED_PATHS.has(item.path))
 
 void disabledGroups
 
-export default [].concat(enabledRoutes, plusStubs, opsRoutes)
+export default [].concat(enabledRoutes, extraRoutes, opsRoutes)

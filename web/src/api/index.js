@@ -24,18 +24,6 @@ export default {
   getRdpToken(config = {}) {
     return axios({ url: '/get-rdp-token', method: 'get', params: config })
   },
-  getPlusInfo() {
-    return axios({ url: '/plus-info', method: 'get' })
-  },
-  getPlusDiscount() {
-    return axios({ url: '/plus-discount', method: 'get' })
-  },
-  getPlusDevices() {
-    return axios({ url: '/plus-devices', method: 'get' })
-  },
-  releasePlusDevice(data) {
-    return axios({ url: '/plus-release', method: 'post', data })
-  },
   getCommand(hostId) {
     return axios({ url: '/command', method: 'get', params: { hostId } })
   },
@@ -161,12 +149,6 @@ export default {
   },
   getEasynodeVersion() {
     return axios({ url: '/version', method: 'get' })
-  },
-  getPlusConf() {
-    return axios({ url: '/plus-conf', method: 'get' })
-  },
-  updatePlusKey(data) {
-    return axios({ url: '/plus-conf', method: 'post', data })
   },
   getAIConfig() {
     return axios({ url: '/ai-config', method: 'get' })

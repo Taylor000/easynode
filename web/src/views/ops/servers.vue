@@ -216,6 +216,12 @@
 
       <!-- 第 2 步 -->
       <div v-show="bt.step === 1">
+        <el-alert v-if="bt.applied" :type="bt.applied.failed ? 'warning' : 'success'" :closable="false" show-icon style="margin-bottom: 10px">
+          <template #title>
+            {{ bt.applied.summary }}
+            <el-button link type="primary" style="margin-left: 6px" @click="bt.resultVisible = true">查看逐台结果</el-button>
+          </template>
+        </el-alert>
         <el-alert type="warning" :closable="false" show-icon style="margin-bottom: 10px"
           title="首次连接需要信任服务器的主机指纹。批量信任意味着默认网络路径可信（首次信任，TOFU）；已变化的指纹不会在此批量处理，请单独核对。" />
         <el-table :data="bt.scan" size="small" max-height="360" v-loading="bt.loading">
@@ -240,6 +246,8 @@
           <el-table-column label="结果" width="90"><template #default="{ row }"><el-tag size="small" :type="row.ok ? 'success' : 'danger'">{{ row.ok ? '通过' : '失败' }}</el-tag></template></el-table-column>
           <el-table-column label="说明" min-width="260"><template #default="{ row }"><span class="small">{{ row.msg }}</span></template></el-table-column>
         </el-table>
+        <el-alert v-if="bt.tests.length && !bt.loading" :type="bt.tests.every(t => t.ok) && !bt.skipped ? 'success' : 'warning'" :closable="false" show-icon style="margin-top: 10px"
+          :title="`共 ${ bt.ids.length } 台：可操作 ${ bt.tests.filter(t => t.ok).length } 台${ bt.tests.some(t => !t.ok) ? `，连接失败 ${ bt.tests.filter(t => !t.ok).length } 台` : '' }${ bt.skipped ? `，指纹未信任 ${ bt.skipped } 台` : '' }`" />
         <div v-if="bt.tests.length" class="muted small" style="margin-top: 8px">通过 {{ bt.tests.filter(t => t.ok).length }} / {{ bt.tests.length }}{{ bt.skipped ? ` · 跳过 ${ bt.skipped } 台（指纹未信任）` : '' }}</div>
       </div>
 
@@ -259,6 +267,8 @@
         </template>
       </template>
     </el-dialog>
+
+    <BatchResultDialog v-model="bt.resultVisible" title="批量配置结果" :summary="bt.applied?.summary" :rows="bt.applied?.rows || []" />
 
     <!-- 绑定 -->
     <el-dialog v-model="bind.visible" title="绑定 Komari 节点" width="min(520px, 94vw)" append-to-body>
@@ -281,6 +291,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import $api from '@/api'
 import PageHeader from './components/page-header.vue'
+import BatchResultDialog from '@/components/batch-result-dialog.vue'
 import { fmtTime, fmtAgo, pct, statusText, statusType } from './common.js'
 import { AESEncrypt, RSAEncrypt, randomStr } from '@/utils'
 
@@ -404,7 +415,7 @@ async function unbind(row) {
 const tableRef = ref(null)
 const selected = ref([])
 const creds = ref([])
-const bt = reactive({ visible: false, step: 0, loading: false, scope: 'unconfigured', setPort: false, port: 22, username: 'root', authType: 'password', password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0 })
+const bt = reactive({ visible: false, step: 0, loading: false, scope: 'unconfigured', setPort: false, port: 22, username: 'root', authType: 'password', password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0, applied: null, resultVisible: false })
 const batchTargets = computed(() => (bt.scope === 'selected' ? selected.value : bt.scope === 'unconfigured' ? list.value.filter(s => !s.sshConfigured) : list.value))
 const canApply = computed(() => batchTargets.value.length && bt.username.trim() && bt[bt.authType])
 const scanStat = computed(() => ({
@@ -415,7 +426,7 @@ const scanStat = computed(() => ({
 }))
 const nameOf = id => list.value.find(s => s.id === id)?.name || id
 async function openBatch() {
-  Object.assign(bt, { visible: true, step: 0, loading: false, scope: selected.value.length ? 'selected' : (list.value.some(s => !s.sshConfigured) ? 'unconfigured' : 'all'), password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0 })
+  Object.assign(bt, { visible: true, step: 0, loading: false, scope: selected.value.length ? 'selected' : (list.value.some(s => !s.sshConfigured) ? 'unconfigured' : 'all'), password: '', privateKey: '', credential: '', ids: [], scan: [], ack: false, tests: [], skipped: 0, applied: null, resultVisible: false })
   try { creds.value = (await $api.getSSHList()).data || [] } catch { creds.value = [] }
 }
 async function applyBatch() {
@@ -428,9 +439,12 @@ async function applyBatch() {
   if (bt.setPort) updateFieldData.port = bt.port
   bt.loading = true
   try {
-    const { msg } = await $api.batchUpdateHost({ updateIds: ids, updateFieldData })
-    ElMessage.success(msg)
-    Object.assign(bt, { ids, password: '', privateKey: '', step: 1 })
+    const { data, msg } = await $api.batchUpdateHost({ updateIds: ids, updateFieldData })
+    const rows = data?.results || []
+    bt.applied = { summary: msg, failed: data?.failed || 0, rows }
+    if (data?.failed) bt.resultVisible = true
+    // 只对修改成功的服务器继续扫描指纹与测试
+    Object.assign(bt, { ids: rows.length ? rows.filter(r => r.ok).map(r => r.id) : ids, password: '', privateKey: '', step: 1 })
     tableRef.value?.clearSelection()
     await load()
     await scanAll()

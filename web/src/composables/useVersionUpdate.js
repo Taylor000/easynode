@@ -71,61 +71,16 @@ export default function useVersionUpdate() {
     localStorage.setItem('features', JSON.stringify(features.value))
   }
 
-  async function checkByVersionJson() {
-    const url = `https://easynode-version.chaoszhu.com/chaos-zhu/easynode/refs/heads/main/server/version.json?ts=${ Date.now() }`
-    const releases = await fetchJson(url)
-    const latestWebRelease = Array.isArray(releases)
-      ? releases.find(release => {
-        const version = release?.version || ''
-        return version.startsWith('v') && !version.startsWith('native-v') && !version.startsWith('client')
-      })
-      : null
-
-    if (!latestWebRelease) throw new Error('未找到可用的 Web 版本信息')
-    applyVersion(latestWebRelease.version, latestWebRelease.features)
-  }
-
-  async function checkByGitRelease() {
-    const url = `https://api.github.com/repos/chaos-zhu/easynode/releases?ts=${ Date.now() }`
-    const releases = await fetchJson(url, { Accept: 'application/vnd.github.v3+json' })
-    const latestWebRelease = Array.isArray(releases)
-      ? releases.find(release => {
-        const tagName = release?.tag_name || ''
-        return tagName.startsWith('v') && !tagName.startsWith('native-v') && !tagName.startsWith('client')
-      })
-      : null
-
-    if (!latestWebRelease) throw new Error('GitHub Releases 中未找到可用的 Web 版本')
-    applyVersion(latestWebRelease.tag_name)
-  }
-
   function showNewVersionOnce() {
     if (!isNew.value || localStorage.getItem(AUTO_SHOWN_KEY) === latestVersion.value) return
     visible.value = true
     localStorage.setItem(AUTO_SHOWN_KEY, latestVersion.value)
   }
 
+  // Server Ops Center：后续由自有仓库维护，不再向原项目查询新版本，也不发起任何外部请求
   async function checkLatestVersion() {
-    if (checking.value) return
-    checking.value = true
     checkVersionErr.value = false
-    try {
-      if (!readCache()) {
-        try {
-          await checkByVersionJson()
-        } catch (primaryError) {
-          console.warn('版本信息主接口请求失败:', primaryError.message)
-          await checkByGitRelease()
-        }
-        writeCache()
-      }
-      showNewVersionOnce()
-    } catch (error) {
-      checkVersionErr.value = true
-      console.error('版本信息请求失败:', error.message)
-    } finally {
-      checking.value = false
-    }
+    applyVersion(currentVersion.value, [])
   }
 
   return {

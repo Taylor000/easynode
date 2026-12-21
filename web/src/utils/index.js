@@ -161,10 +161,6 @@ export const isMobile = () => {
   return /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(userAgent)
 }
 
-export const handlePlusSupport = () => {
-  window.open('https://en.221022.xyz/buy-plus', '_blank')
-}
-
 export const isDockerId = (id) => {
   return /^[a-f0-9]{12}|[a-f0-9]{64}$/.test(id)
 }

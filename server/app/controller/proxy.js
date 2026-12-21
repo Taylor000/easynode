@@ -1,4 +1,5 @@
 import { ProxyDB, HostListDB } from '../utils/db-class.js'
+import { AESEncryptAsync } from '../utils/encrypt.js'
 
 const proxyDB = new ProxyDB().getInstance()
 const hostListDB = new HostListDB().getInstance()
@@ -7,7 +8,8 @@ const getProxyList = async ({ res }) => {
   try {
     let data = await proxyDB.findAsync({})
 
-    data = data.map(item => ({ ...item, id: item._id }))
+    // 不向前端返回代理密码，只告知是否已设置
+    data = data.map(({ password, ...item }) => ({ ...item, id: item._id, password: '', hasPassword: Boolean(password) }))
     data?.sort((a, b) => new Date(b.createTime || 0) - new Date(a.createTime || 0))
 
     res.success({ data })
@@ -36,7 +38,7 @@ const addProxy = async ({ res, request }) => {
       host,
       port: portNum,
       username: username || '',
-      password: password || '',
+      password: password ? await AESEncryptAsync(String(password)) : '',
       createTime: new Date().toISOString()
     }
 
@@ -76,7 +78,8 @@ const updateProxy = async ({ res, request }) => {
           host,
           port: portNum,
           username: username || '',
-          password: password || '',
+          // 留空表示不修改；清除密码需同时清空用户名
+          password: password ? await AESEncryptAsync(String(password)) : (username ? target.password || '' : ''),
           updateTime: new Date().toISOString()
         }
       }

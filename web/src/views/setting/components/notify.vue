@@ -136,7 +136,7 @@
           autocomplete="off"
           class="input"
         />
-        <span class="tips">Telegram Token/ChatId 获取: <a class="link" href="https://easynode.chaoszhu.com/zh/guide/get-tg-token" target="_blank">查看教程</a> </span>
+        <span class="tips">Telegram Token/ChatId 获取: 向 @BotFather 创建机器人获取 Token，向机器人发送消息后通过 getUpdates 获取 ChatId </span>
       </el-form-item>
     </template>
     <!-- Webhook -->

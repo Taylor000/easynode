@@ -1,14 +1,12 @@
-import path, { dirname } from 'node:path'
 import { assertTrusted, makeHostVerifier } from '../ops/host-keys.js'
 import { getSetting } from '../ops/settings.js'
-import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import ssh2Module from 'ssh2'
 const { Client: SSHClient } = ssh2Module
 import { sendNoticeAsync } from '../utils/notify.js'
-import { AESDecryptAsync } from '../utils/encrypt.js'
+import { AESDecryptAsync, isStorageCiphertext } from '../utils/encrypt.js'
 import { KeyDB, HostListDB, CredentialsDB, ProxyDB } from '../utils/db-class.js'
-import decryptAndExecuteAsync from '../utils/decrypt-file.js'
+import { createSocks5Connection, createHttpConnection } from '../services/oss-features.js'
 import { sessionManager, SessionStatus } from '../utils/terminal-session.js'
 import { createSecureWs } from '../utils/ws-tool.js'
 
@@ -16,7 +14,6 @@ const hostListDB = new HostListDB().getInstance()
 const credentialsDB = new CredentialsDB().getInstance()
 const proxyDB = new ProxyDB().getInstance()
 const keyDB = new KeyDB().getInstance()
-const currentDir = dirname(fileURLToPath(import.meta.url))
 
 const AI_COMMAND_TIMEOUT_MS = 60 * 60 * 1000
 const AI_COMMAND_OUTPUT_LIMIT = 256 * 1024
@@ -284,11 +281,51 @@ async function getProxyConfig(proxyId) {
       host: proxyInfo.host,
       port: proxyInfo.port,
       username: proxyInfo.username || '',
-      password: proxyInfo.password || ''
+      // 新数据为加密存储；兼容旧版明文
+      password: isStorageCiphertext(proxyInfo.password) ? await AESDecryptAsync(proxyInfo.password) : (proxyInfo.password || '')
     }
   } catch (error) {
     logger.error('获取代理配置失败:', error.message)
     throw error
+  }
+}
+
+// 跳板机：依次经每台跳板机 forwardOut 到下一跳，最后到目标机（原 Plus 功能的开源实现）
+// 每台跳板机同样强制主机指纹校验（getConnectionOptions 内 assertTrusted）
+const MAX_JUMP_HOPS = 5
+async function connectByJumpHosts(jumpHostIds, targetHost, targetPort, socket) {
+  const ids = [...new Set(jumpHostIds.map(String))]
+  if (ids.length > MAX_JUMP_HOPS) throw new Error(`跳板机最多 ${ MAX_JUMP_HOPS } 级`)
+  const sshClients = []
+  let sock = null
+  const info = (msg) => { try { socket?.emit?.('terminal_print_info', msg) } catch { /* 忽略 */ } }
+  try {
+    for (let i = 0; i < ids.length; i++) {
+      const { authInfo, name } = await getConnectionOptions(ids[i])
+      info(`连接跳板机 ${ i + 1 }/${ ids.length }: ${ name } (${ authInfo.host }:${ authInfo.port })`)
+      const client = new SSHClient()
+      await new Promise((resolve, reject) => {
+        client.once('ready', resolve)
+        client.once('error', reject)
+        client.on('keyboard-interactive', (n, ins, l, prompts, finish) => finish([authInfo[authInfo.authType] || '']))
+        client.connect({ ...authInfo, ...(sock ? { sock } : {}) })
+      })
+      sshClients.push(client)
+      let next = { host: targetHost, port: targetPort }
+      if (i + 1 < ids.length) {
+        const h = await hostListDB.findOneAsync({ _id: ids[i + 1] })
+        if (!h) throw new Error('跳板机不存在')
+        next = { host: h.host, port: h.port || 22 }
+      }
+      sock = await new Promise((resolve, reject) => {
+        client.forwardOut('127.0.0.1', 0, next.host, Number(next.port), (err, stream) => (err ? reject(new Error(`跳板机转发失败: ${ err.message }`)) : resolve(stream)))
+      })
+    }
+    info('跳板机链路已建立')
+    return { sock, sshClients }
+  } catch (err) {
+    sshClients.forEach(c => { try { c.end() } catch { /* 忽略 */ } })
+    throw err
   }
 }
 
@@ -325,12 +362,8 @@ async function handleProxyAndJumpHostConnection(options) {
 
         let proxySocket
         if (proxyConfig.type === 'socks5') {
-          const { createSocks5Connection = null } = (await decryptAndExecuteAsync(path.join(currentDir, 'plus.js'))) || {}
-          if (!createSocks5Connection) throw new Error('Plus功能解锁失败: createSocks5Connection')
           proxySocket = await createSocks5Connection(proxyConfig, targetConnectionOptions.host, targetConnectionOptions.port)
         } else if (proxyConfig.type === 'http') {
-          const { createHttpConnection = null } = (await decryptAndExecuteAsync(path.join(currentDir, 'plus.js'))) || {}
-          if (!createHttpConnection) throw new Error('Plus功能解锁失败: createHttpConnection')
           proxySocket = await createHttpConnection(proxyConfig, targetConnectionOptions.host, targetConnectionOptions.port)
         } else {
           throw new Error(`不支持的代理类型: ${ proxyConfig.type }`)
@@ -351,8 +384,6 @@ async function handleProxyAndJumpHostConnection(options) {
     }
     // 跳板机连接
     else if (proxyType === 'jumpHosts' && Array.isArray(jumpHosts) && jumpHosts.length > 0) {
-      const connectByJumpHosts = null
-      if (!connectByJumpHosts) throw new Error('跳板机功能依赖 EasyNode Plus 加密模块，Server Ops Center 已禁用')
       const jumpHostResult = await connectByJumpHosts(jumpHosts, targetConnectionOptions.host, targetConnectionOptions.port, socket)
       if (jumpHostResult) {
         targetConnectionOptions.sock = jumpHostResult.sock

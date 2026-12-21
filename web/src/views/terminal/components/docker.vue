@@ -1,6 +1,5 @@
 <template>
   <div class="docker_container">
-    <PlusLimitTip />
 
     <!-- 顶部工具栏：全选、刷新与批量操作提示 -->
     <div class="top_toolbar">
@@ -253,7 +252,6 @@
 import { ref, onMounted, onUnmounted, computed, watch, getCurrentInstance } from 'vue'
 import { VideoPlay, VideoPause, RefreshRight, Delete, Document } from '@element-plus/icons-vue'
 import LogViewer from '@/components/log-viewer/index.vue'
-import PlusLimitTip from '@/components/common/PlusLimitTip.vue'
 import { generateSocketInstance } from '@/utils'
 import dayjs from 'dayjs'
 
@@ -712,28 +710,10 @@ const handleBatchDelete = () => {
   }).catch(() => {})
 }
 // ------ 图标处理逻辑 ------
-const ICON_BASE_URL = 'https://easynode-apps-icon.221022.xyz/images/'
-const FALLBACK_ICON = `${ ICON_BASE_URL }docker.png`
-
-const getAppIcon = (imageName) => {
-  if (!imageName) return FALLBACK_ICON
-  try {
-    // 1. 获取最后一个斜杠后的部分 (处理 registry/namespace，如 chaoszhu/easynode -> easynode)
-    const nameWithTag = imageName.split('/').pop()
-    // 2. 去除 tag (处理 :latest 等)
-    const name = nameWithTag.split(':')[0]
-    return `${ ICON_BASE_URL }${ name }.png`
-  } catch (e) {
-    return FALLBACK_ICON
-  }
-}
-
-const handleIconError = (e) => {
-  // 防止死循环：如果已经是默认图就不再替换
-  if (e.target.src !== FALLBACK_ICON) {
-    e.target.src = FALLBACK_ICON
-  }
-}
+// Server Ops Center：不再从原项目站点加载应用图标，统一使用本地容器图标（背景装饰用）
+const FALLBACK_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#409eff" stroke-width="3"><path d="M8 26h48v22a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z"/><path d="M14 26V14h10v12M27 26V10h10v16M40 26V16h10v10"/></svg>')
+const getAppIcon = () => FALLBACK_ICON
+const handleIconError = () => {}
 
 onMounted(() => {
   connectDocker()

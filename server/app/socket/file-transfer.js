@@ -1,17 +1,14 @@
-import path, { dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import ssh2Module from 'ssh2'
 const { Client: SSHClient } = ssh2Module
 import { fileTransferThrottle } from '../utils/tools.js'
 import { createSecureWs } from '../utils/ws-tool.js'
 import { getConnectionOptions } from './terminal.js'
 import { FileTransferDB, HostListDB } from '../utils/db-class.js'
-import decryptAndExecuteAsync from '../utils/decrypt-file.js'
+import { createTransferTask } from '../services/oss-features.js'
 import { buildRsyncCommand, validateRsyncCommandInput } from '../utils/rsync-command.js'
 
 const fileTransferDB = new FileTransferDB().getInstance()
 const hostListDB = new HostListDB().getInstance()
-const currentDir = dirname(fileURLToPath(import.meta.url))
 
 // 全局传输任务管理
 const activeTasks = new Map() // taskId -> { process, sshClient, status, ... }
@@ -87,8 +84,6 @@ export default (httpServer) => {
     // 启动传输任务
     socket.on('start_transfer', async (transferConfig) => {
       try {
-        const { createTransferTask = null } = (await decryptAndExecuteAsync(path.join(currentDir, 'plus.js'))) || {}
-        if (!createTransferTask) throw new Error('Plus功能解锁失败: createTransferTask')
         const task = await createTransferTask(transferConfig, socket, hostListDB, fileTransferDB, executeTransfer)
         socket.emit('task_started', { taskId: task.taskId, message: '传输任务已启动' })
 

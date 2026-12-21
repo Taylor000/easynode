@@ -1,41 +1,16 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="版本更新"
+    title="版本信息"
     top="16vh"
     :width="isMobileScreen ? '94%' : '520px'"
     append-to-body
     :close-on-click-modal="false"
   >
     <div class="version_content">
-      <p>
-        当前版本：{{ currentVersion }}
-        <span v-if="latestVersion && !isNew && !checkVersionErr">（最新）</span>
-      </p>
-      <p v-if="checkVersionErr" class="error_text">
-        版本更新检测失败（版本检测 API 需要外网环境），请手动访问 GitHub 查看。
-      </p>
-      <p v-if="isNew" class="update_text">
-        新版本可用：{{ latestVersion }}
-        <a
-          class="link"
-          href="https://github.com/chaos-zhu/easynode?tab=readme-ov-file#%E9%A1%B9%E7%9B%AE%E9%83%A8%E7%BD%B2"
-          target="_blank"
-        >查看部署说明</a>
-      </p>
-
-      <template v-if="features.length && isNew">
-        <div class="features_title">
-          <el-icon><Document /></el-icon>
-          <span>最新版本更新内容（<a href="https://github.com/chaos-zhu/easynode/blob/main/CHANGELOG.md" target="_blank">更新日志</a>）</span>
-        </div>
-        <ol class="feature_list">
-          <li v-for="feature in features" :key="feature">{{ feature }}</li>
-        </ol>
-      </template>
-
-      <p>更新通知频道：<a class="link" href="https://t.me/easynode_notify" target="_blank">Telegram</a></p>
-      <p>项目地址：<a class="link" href="https://github.com/chaos-zhu/easynode" target="_blank">GitHub</a></p>
+      <p>当前版本：{{ currentVersion }}</p>
+      <p>Server Ops Center 基于 EasyNode（BSL 1.1）修改，后续由自有仓库维护，不自动检查原项目更新。</p>
+      <p>维护仓库：<a class="link" href="https://github.com/Taylor000/easynode" target="_blank" rel="noopener noreferrer">GitHub</a></p>
     </div>
 
     <template #footer>

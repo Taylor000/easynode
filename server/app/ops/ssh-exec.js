@@ -3,7 +3,7 @@
 // 由 trap 在退出时删除；普通参数以 P_<NAME> 环境变量导出（值单引号转义）。
 import crypto from 'node:crypto'
 import ssh2Module from 'ssh2'
-import { getConnectionOptions } from '../socket/terminal.js'
+import { getConnectionOptions, handleProxyAndJumpHostConnection } from '../socket/terminal.js'
 import { getSetting } from './settings.js'
 import { makeHostVerifier } from './host-keys.js'
 const { Client } = ssh2Module
@@ -45,16 +45,33 @@ export function buildRemoteScript({ script, params = {}, secrets = {} }) {
   ].join('\n')
 }
 
+export const usesTransport = (h) => (h?.proxyType === 'proxyServer' && Boolean(h.proxyServer)) || (h?.proxyType === 'jumpHosts' && Array.isArray(h.jumpHosts) && h.jumpHosts.length > 0)
+
+// 按服务器的代理 / 跳板机设置建立到目标 host:port 的通道；close() 释放跳板机连接
+export async function openTransport(hostInfo) {
+  const r = await handleProxyAndJumpHostConnection({ hostInfo, targetConnectionOptions: { host: hostInfo.host, port: hostInfo.port || 22 }, socket: null, logPrefix: '[ops] ' })
+  const sock = r.targetConnectionOptions.sock
+  let closed = false
+  return {
+    sock,
+    close: () => {
+      if (closed) return
+      closed = true
+      try { sock?.destroy?.() } catch { /* ignore */ }
+      for (const c of r.jumpSshClients || []) { try { c.end() } catch { /* ignore */ } }
+    }
+  }
+}
+
 // 建立已认证的 SSH 连接（指纹校验在 getConnectionOptions 中强制）
 export async function connectHost(hostId, { override = null } = {}) {
   const { authInfo, hostInfo } = await getConnectionOptions(hostId)
-  if (hostInfo.proxyType === 'proxyServer' && hostInfo.proxyServer) {
-    throw new Error('任务执行暂不支持经代理连接的服务器，请使用终端')
-  }
-  if (hostInfo.proxyType === 'jumpHosts' && Array.isArray(hostInfo.jumpHosts) && hostInfo.jumpHosts.length) {
-    throw new Error('跳板机功能已禁用')
-  }
   const opts = { ...authInfo, readyTimeout: Number(getSetting('ssh.authTimeoutSec')) * 1000 }
+  // 经代理 / 跳板机的服务器：先建立到目标的传输通道
+  const via = usesTransport(hostInfo)
+  if (via && override?.port) throw new Error('经代理或跳板机连接的服务器暂不支持在此修改 SSH 端口')
+  const transport = via ? await openTransport(hostInfo) : null
+  if (transport) opts.sock = transport.sock
   if (override) {
     Object.assign(opts, override)
     if (override.port && override.port !== authInfo.port) {
@@ -73,6 +90,7 @@ export async function connectHost(hostId, { override = null } = {}) {
       reject(new Error('SSH 连接超时'))
     }, Number(getSetting('ssh.connectTimeoutSec')) * 1000 + Number(getSetting('ssh.authTimeoutSec')) * 1000)
     client.on('keyboard-interactive', (name, instr, lang, prompts, finish) => finish([authInfo[authType]]))
+    if (transport) client.on('close', transport.close)
     client.on('ready', () => {
       if (settled) return
       settled = true
@@ -86,6 +104,7 @@ export async function connectHost(hostId, { override = null } = {}) {
       const msg = /verification failed|Host denied/i.test(err.message)
         ? '主机公钥指纹与已信任记录不一致，连接已阻断'
         : err.level === 'client-authentication' ? 'SSH 认证失败' : err.message
+      transport?.close()
       reject(new Error(msg))
     })
     client.connect({ tryKeyboard: true, ...opts })

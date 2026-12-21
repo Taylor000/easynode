@@ -2,12 +2,10 @@
   <div class="sftp_panel_container">
     <div class="panel_header">
       <div class="server_info">
-        <PlusSupportTip>
           <server-selector
             v-model="selectedServerId"
             @change="onServerChange"
           />
-        </PlusSupportTip>
       </div>
       <div class="connection_status">
         <el-tag
@@ -75,7 +73,6 @@ import { ref, watch, computed, getCurrentInstance } from 'vue'
 import { Monitor } from '@element-plus/icons-vue'
 import ServerSelector from '@/components/server-selector.vue'
 import SftpV2 from '@/views/terminal/components/sftp-v2.vue'
-import PlusSupportTip from '@/components/common/PlusSupportTip.vue'
 
 const { proxy: { $store } } = getCurrentInstance()
 

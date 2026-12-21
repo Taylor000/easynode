@@ -1,18 +1,11 @@
-import path, { dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import ssh2Module from 'ssh2'
 const { Client: SSHClient } = ssh2Module
 import { createTerminal } from './terminal.js'
-import decryptAndExecuteAsync from '../utils/decrypt-file.js'
+import { execSshCommand, getDockerContainers } from '../services/oss-features.js'
 import { createSecureWs } from '../utils/ws-tool.js'
 
-const currentDir = dirname(fileURLToPath(import.meta.url))
 
-let executeCommand = () => {
-  return new Promise((resolve) => {
-    resolve('')
-  })
-}
+const executeCommand = (client, command) => execSshCommand(client, command, { timeoutMs: 120000 })
 
 // 专门用于获取Docker日志的函数，Docker logs 输出通常在 stderr 中
 function executeDockerLogsCommand(targetSSHClient, command) {
@@ -153,13 +146,6 @@ export default (httpServer) => {
       }
       let { jumpSshClients: dockerJumpSshClients } = connection
       jumpSshClients.push(...dockerJumpSshClients)
-      let { getDockerContainers = null, executeCommand: dockerExecuteCommand } = (await decryptAndExecuteAsync(path.join(currentDir, 'plus.js'))) || {}
-      executeCommand = dockerExecuteCommand
-      if (!getDockerContainers) {
-        socket.emit('docker_not_plus')
-        socket.disconnect()
-        return
-      }
       let containersData = await getDockerContainers(targetSSHClient)
       if (!containersData) {
         socket.emit('docker_connect_fail')

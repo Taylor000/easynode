@@ -1,16 +1,13 @@
 <template>
   <div class="proxy-container">
     <div class="operation-bar">
-      <PlusSupportTip>
-        <el-button
-          type="primary"
-          :icon="Plus"
-          :disabled="!isPlusActive"
-          @click="handleAdd"
-        >
-          添加代理
-        </el-button>
-      </PlusSupportTip>
+      <el-button
+        type="primary"
+        :icon="Plus"
+        @click="handleAdd"
+      >
+        添加代理
+      </el-button>
     </div>
 
     <el-table
@@ -37,7 +34,7 @@
       </el-table-column>
       <el-table-column prop="password" label="密码">
         <template #default="{ row }">
-          <span @click="handleShowPassword(row)">{{ row.displayPassword || '--' }}</span>
+          <span>{{ row.displayPassword || '--' }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="createTime" label="创建时间">
@@ -123,7 +120,10 @@
         <el-form-item label="密码" prop="password">
           <el-input
             v-model.trim="formData.password"
-            placeholder="可选，请输入密码"
+            type="password"
+            show-password
+            autocomplete="new-password"
+            :placeholder="currentEditId ? '留空则不修改' : '可选，请输入密码'"
             maxlength="200"
           />
         </el-form-item>
@@ -143,7 +143,6 @@
 import { ref, reactive, getCurrentInstance, computed } from 'vue'
 import { Plus } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
-import PlusSupportTip from '@/components/common/PlusSupportTip.vue'
 
 const { proxy: { $api, $message, $messageBox, $store } } = getCurrentInstance()
 
@@ -156,7 +155,7 @@ const currentEditId = ref(null)
 const proxyList = computed(() => {
   if (Array.isArray($store.proxyList)) {
     return $store.proxyList.map(item => {
-      item.displayPassword = formatPassword(item.password)
+      item.displayPassword = item.hasPassword ? '已设置' : '-'
       return item
     })
   }

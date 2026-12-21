@@ -104,15 +104,26 @@ async function batchUpdateHost(ctx) {
   }
   if (Object.hasOwn(set, 'aiPolicy')) set.aiPolicy = normalizeHostPolicy(set.aiPolicy)
   if (!Object.keys(set).length) return res.fail({ msg: '没有任何修改' })
-  const { numAffected } = await hostListDB.updateAsync({ _id: { $in: ids } }, { $set: set }, { multi: true, returnUpdatedDocs: false }) || {}
-  if (set.group) await moveItemsToGroup(ORDER_DOMAIN.HOSTS, ids, set.group)
+  const existing = await hostListDB.findAsync({ _id: { $in: ids } })
+  const byId = new Map(existing.map(h => [h._id, h]))
+  const okIds = ids.filter(id => byId.has(id))
+  if (okIds.length) await hostListDB.updateAsync({ _id: { $in: okIds } }, { $set: set }, { multi: true })
+  if (set.group && okIds.length) await moveItemsToGroup(ORDER_DOMAIN.HOSTS, okIds, set.group)
+  const numAffected = okIds.length
+  const changed = Object.keys(set).filter(k => !AUTH_TYPES.includes(k) && k !== 'authType')
+  const desc = [changed.length ? `修改 ${ changed.join('、') }` : '', authChanged ? `认证方式设为${ { password: '密码', privateKey: '私钥', credential: '凭据' }[authType] }` : ''].filter(Boolean).join('；')
+  const results = ids.map(id => {
+    const h = byId.get(id)
+    return h ? { id, name: h.name, host: h.host, port: set.port || h.port, ok: true, msg: desc || '已更新' } : { id, name: id, host: '', ok: false, msg: '服务器不存在' }
+  })
   const fields = Object.keys(set).filter(k => !AUTH_TYPES.includes(k))
   try {
     const { audit } = await import('../ops/audit.js')
     const ip = getClientIP(ctx.socket?.remoteAddress, ctx.get('x-forwarded-for'))
     audit({ actor: 'admin', ip, action: authChanged ? 'host.batch_update_auth' : 'host.batch_update', target: `${ ids.length } 台`, meta: { hostIds: ids, fields, authType: authChanged ? authType : undefined } })
   } catch (err) { logger.error('写入审计日志失败:', err.message) }
-  res.success({ data: { count: numAffected ?? ids.length }, msg: `已批量修改 ${ numAffected ?? ids.length } 台服务器` })
+  const failed = results.length - numAffected
+  res.success({ data: { count: numAffected, failed, results }, msg: `已批量修改 ${ numAffected } 台服务器${ failed ? `，${ failed } 台失败` : '' }` })
 }
 
 async function removeHost({ res, request }) {
@@ -131,12 +142,25 @@ async function removeHost({ res, request }) {
 async function importHost({ res, request }) {
   let { body: { importHost, isEasyNodeJson = false } } = request
   if (!Array.isArray(importHost)) return res.fail({ msg: '参数错误' })
-  let hostList = await hostListDB.findAsync({})
-  // 考虑到批量导入可能会重复太多,先过滤已存在的host:port
-  let hostListSet = new Set(hostList.map(({ host, port }) => `${ host }:${ port }`))
-  let newHostList = importHost.filter(({ host, port }) => !hostListSet.has(`${ host }:${ port }`))
-  let newHostListLen = newHostList.length
-  if (newHostListLen === 0) return res.fail({ msg: '导入的实例已存在' })
+  if (importHost.length > 2000) return res.fail({ msg: '一次最多导入 2000 条' })
+  const hostList = await hostListDB.findAsync({})
+  // 以 host:port 去重（已存在的和本次文件内重复的都跳过）
+  const seen = new Set(hostList.map(({ host, port }) => `${ host }:${ Number(port) || 22 }`))
+  const results = []
+  let newHostList = []
+  for (const item of importHost) {
+    const name = String(item?.name || item?.host || '').trim()
+    const host = String(item?.host || '').trim()
+    const port = Number(item?.port) || 22
+    const base = { name: name || '(未命名)', host, port }
+    if (!host) { results.push({ ...base, ok: false, status: 'invalid', msg: '缺少地址' }); continue }
+    if (port < 1 || port > 65535) { results.push({ ...base, ok: false, status: 'invalid', msg: '端口不合法' }); continue }
+    const key = `${ host }:${ port }`
+    if (seen.has(key)) { results.push({ ...base, ok: false, status: 'duplicate', msg: '已存在相同地址和端口，已跳过' }); continue }
+    seen.add(key)
+    newHostList.push({ ...item, name: name || host, host, port })
+    results.push({ ...base, ok: true, status: 'added', msg: '已添加' })
+  }
 
   if (isEasyNodeJson) {
     newHostList = newHostList.map((item) => {
@@ -148,21 +172,27 @@ async function importHost({ res, request }) {
       return record
     })
   } else {
-    let extraFiels = {
+    const extraFiels = {
       expired: null, expiredNotify: false, group: 'default', consoleUrl: '', tag: [],
       authType: 'privateKey', password: '', privateKey: '', credential: '', command: '',
       proxyType: '', jumpHosts: [], proxyServer: ''
     }
     newHostList = newHostList.map(item => {
-      const record = { ...item, port: Number(item.port) || 0 }
+      const record = { ...item }
       delete record.index
       return Object.assign(record, { ...extraFiels })
     })
   }
   newHostList = newHostList.map(record => ({ ...record, aiPolicy: normalizeHostPolicy(record.aiPolicy) }))
-  const inserted = await hostListDB.insertAsync(newHostList)
-  await addItemsToOrder(ORDER_DOMAIN.HOSTS, inserted)
-  res.success({ data: { len: newHostList.length } })
+  if (newHostList.length) {
+    const inserted = await hostListDB.insertAsync(newHostList)
+    await addItemsToOrder(ORDER_DOMAIN.HOSTS, inserted)
+  }
+  const added = newHostList.length
+  const dup = results.filter(r => r.status === 'duplicate').length
+  const invalid = results.filter(r => r.status === 'invalid').length
+  const msg = `新增 ${ added } 台${ dup ? `，跳过重复 ${ dup } 台` : '' }${ invalid ? `，无效 ${ invalid } 条` : '' }`
+  res.success({ data: { len: added, added, duplicate: dup, invalid, results }, msg })
 }
 
 async function updateLastConnectTime({ res, request }) {

@@ -11,8 +11,8 @@ import { sendNoticeAsync } from '../utils/notify.js'
 import { InvalidCiphertextError, RSADecryptAsync, AESEncryptAsync, SHA1Encrypt, SHA256Encrypt, hashPassword, verifyPassword } from '../utils/encrypt.js'
 import { getSetting } from '../ops/settings.js'
 import { audit, logLogin } from '../ops/audit.js'
-import { getClientIP, getNetIPInfo, randomStr, requestWithFailover, timingSafeEqual } from '../utils/tools.js'
-import { KeyDB, PlusDB, SessionDB } from '../utils/db-class.js'
+import { getClientIP, getNetIPInfo, randomStr, timingSafeEqual } from '../utils/tools.js'
+import { KeyDB, SessionDB } from '../utils/db-class.js'
 import { RuntimeState } from '../utils/runtime-state.js'
 import { DEFAULT_LOCK_DURATION_MS, DEFAULT_MAX_ATTEMPTS, loginAttemptLimiter } from '../utils/login-attempt-limiter.js'
 import { cookieSecure } from '../config/index.js'
@@ -20,7 +20,6 @@ import { disconnectAllSessionConnections, revokeAllSessions } from '../utils/aut
 
 const keyDB = new KeyDB().getInstance()
 const sessionDB = new SessionDB().getInstance()
-const plusDB = new PlusDB().getInstance()
 const runtimeState = new RuntimeState().getInstance()
 
 // 仅允许三种登录有效期：3天 / 7天 / 30天
@@ -362,109 +361,6 @@ const disableMFA2 = async ({ res, request }) => {
   }
 }
 
-const getPlusInfo = async ({ res }) => {
-  const dbData = (await plusDB.findOneAsync({})) || {}
-  delete dbData._id
-  delete dbData.decryptKey
-
-  // 运行时真实激活状态：内存里 decryptKey 在 + 未被踢 = 真正可用
-  const kicked = runtimeState.getPlusKicked()
-  const active = Boolean(runtimeState.getDecryptKey()) && !kicked
-  const data = {
-    key: dbData.key || '',
-    instanceId: dbData.instanceId || '',
-    active, // 前端/移动端用这个判断「Plus 正常激活使用中」
-    status: active ? 'active'
-      : kicked ? 'kicked'
-        : dbData.key ? 'inactive' : 'unset',
-    needRestart: kicked,
-    tokenExpireAt: runtimeState.getTokenExpireAt() || 0,
-    error: kicked
-      ? '授权已在其它实例被占用，重启服务后重试'
-      : ''
-  }
-  res.success({ data, msg: 'success' })
-}
-
-const getPlusDiscount = async ({ res } = {}) => {
-  // if (process.env.EXEC_ENV === 'local') return res.success({ discount: false })
-
-  try {
-    const response = await requestWithFailover(`/api/announcement/public?version=${ version }`)
-
-    if (response.ok) {
-      const data = await response.json()
-      return res.success({ data, msg: 'success' })
-    }
-
-    // 如果是403或其他错误状态码
-    logger.error('获取折扣信息失败，状态码:', response.status)
-    return res.success({ discount: false })
-
-  } catch (error) {
-    logger.error('获取折扣信息失败:', error.message)
-    return res.success({ discount: false })
-  }
-}
-
-const getPlusConf = async ({ res }) => {
-  const { key } = await plusDB.findOneAsync({}) || {}
-  res.success({ data: key || '', msg: 'success' })
-}
-
-const updatePlusKey = async ({ res, request }) => {
-  const { body: { key } } = request
-  if (runtimeState.getPlusKicked()) {
-    runtimeState.clearSessionId()
-    return res.fail({ data: { needRestart: true }, msg: '检测到授权已在其它实例被占用，请重启面板服务后重试' })
-  }
-  const { success, msg, needRestart } = await getLicenseInfo(key)
-  if (!success) return res.fail({ data: { needRestart }, msg })
-  res.success({ msg: 'success' })
-}
-
-const getPlusDevices = async ({ res }) => {
-  if (runtimeState.getPlusKicked()) return res.fail({ data: { needRestart: true }, msg: '授权已在其它实例被占用，请重启面板服务后重试' })
-  const { key, instanceId } = (await plusDB.findOneAsync({})) || {}
-  const sessionId = runtimeState.getSessionId()
-  if (!key || !instanceId || !sessionId) return res.fail({ msg: 'Plus未激活' })
-  try {
-    const response = await requestWithFailover('/api/plus/devices', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key, instanceId, sessionId, version })
-    })
-    const body = await response.json().catch(() => ({}))
-    if (!response.ok || !body?.success) return res.fail({ msg: body?.message || '获取设备列表失败' })
-    res.success({ data: body.data })
-  } catch (error) {
-    logger.error(`获取Plus设备列表失败: ${ error?.message || error }`)
-    res.fail({ msg: error?.message || '获取设备列表失败' })
-  }
-}
-
-const releasePlusDevice = async ({ res, request }) => {
-  if (runtimeState.getPlusKicked()) return res.fail({ data: { needRestart: true }, msg: '授权已在其它实例被占用，请重启面板服务后重试' })
-  const { targetInstanceId } = request.body
-  const { key, instanceId } = (await plusDB.findOneAsync({})) || {}
-  const sessionId = runtimeState.getSessionId()
-  if (!key || !instanceId || !sessionId) return res.fail({ msg: 'Plus未激活' })
-  if (!targetInstanceId || targetInstanceId === instanceId) return res.fail({ msg: '不能释放本机' })
-  try {
-    const response = await requestWithFailover('/api/plus/release', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key, instanceId, sessionId, version, targetInstanceId })
-    })
-    const body = await response.json().catch(() => ({}))
-    if (!response.ok || !body?.success) return res.fail({ msg: body?.message || '释放失败' })
-    res.success({ msg: '释放成功' })
-  } catch (error) {
-    logger.error(`释放Plus设备失败: ${ error?.message || error }`)
-    res.fail({ msg: error?.message || '释放失败' })
-  }
-}
-
 export {
   getProfile,
   login,
@@ -474,11 +370,5 @@ export {
   getMFA2Status,
   getMFA2Code,
   enableMFA2,
-  disableMFA2,
-  getPlusInfo,
-  getPlusDiscount,
-  getPlusConf,
-  updatePlusKey,
-  getPlusDevices,
-  releasePlusDevice
+  disableMFA2
 }

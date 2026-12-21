@@ -39,9 +39,6 @@
       <el-form-item key="connectType" label="连接类型" prop="connectType">
         <el-radio-group v-model="hostForm.connectType" class="management_choice_group">
           <el-radio value="ssh">SSH <svg-icon name="icon-linux" class="icon" /></el-radio>
-          <PlusSupportTip>
-            <el-radio value="rdp" :disabled="!isPlusActive">RDP <svg-icon name="icon-Windows" class="icon" /></el-radio>
-          </PlusSupportTip>
         </el-radio-group>
       </el-form-item>
       <div class="management_form_grid">
@@ -222,7 +219,6 @@
       </el-form-item>
       <el-collapse v-model="advancedSettingsCollapsed" accordion class="advanced_settings">
         <el-collapse-item name="advanced" title="其他设置">
-          <PlusSupportTip>
             <el-form-item
               v-if="isSSH"
               key="proxyType"
@@ -232,14 +228,13 @@
               <el-radio-group
                 v-model="hostForm.proxyType"
                 class="management_choice_group"
-                :disabled="!isPlusActive"
+                
               >
                 <el-radio value="">不使用代理</el-radio>
                 <el-radio value="proxyServer">代理服务</el-radio>
                 <el-radio value="jumpHosts">跳板机</el-radio>
               </el-radio-group>
             </el-form-item>
-          </PlusSupportTip>
           <el-form-item
             v-if="isSSH && hostForm.proxyType === 'jumpHosts'"
             key="jumpHosts"
@@ -250,7 +245,7 @@
               v-model="hostForm.jumpHosts"
               placeholder="选择跳板机，可多选"
               multiple
-              :disabled="!isPlusActive"
+              
             >
               <template #empty>
                 <div class="empty_text">
@@ -278,7 +273,7 @@
             <el-select
               v-model="hostForm.proxyServer"
               placeholder="选择代理服务"
-              :disabled="!isPlusActive"
+              
             >
               <template #empty>
                 <div class="empty_text">
@@ -367,22 +362,18 @@
     <template #footer>
       <span class="management_dialog_actions">
         <el-button @click="visible = false">取消</el-button>
-        <el-button v-if="!isBatchModify" type="primary" @click="handleSave">
+        <el-button type="primary" @click="handleSave">
           {{ submitText }}
         </el-button>
-        <PlusSupportTip v-else>
-          <el-button type="primary" :disabled="!isPlusActive" @click="handleSave">
-            {{ submitText }}
-          </el-button>
-        </PlusSupportTip>
       </span>
     </template>
   </el-dialog>
+  <BatchResultDialog v-model="batchResult.visible" title="批量修改结果" :summary="batchResult.summary" :rows="batchResult.rows" />
 </template>
 
 <script setup>
-import { ref, computed, getCurrentInstance, nextTick, watch } from 'vue'
-import PlusSupportTip from '@/components/common/PlusSupportTip.vue'
+import { ref, reactive, computed, getCurrentInstance, nextTick, watch } from 'vue'
+import BatchResultDialog from '@/components/batch-result-dialog.vue'
 import { RSAEncrypt, AESEncrypt, randomStr } from '@utils/index.js'
 import { isValidDate } from '@/utils'
 import { WarningFilled } from '@element-plus/icons-vue'
@@ -434,6 +425,7 @@ const formField = {
 }
 
 const hostForm = ref({ ...formField })
+const batchResult = reactive({ visible: false, summary: '', rows: [] })
 const privateKeyRef = ref(null)
 const formRef = ref(null)
 
@@ -643,8 +635,8 @@ const handleSave = () => {
           updateFieldData.tempKey = RSAEncrypt(tempKey)
         }
         let updateIds = batchHosts.value.map(item => item.id)
-        let { msg } = await $api.batchUpdateHost({ updateIds, updateFieldData })
-        $message({ type: 'success', center: true, message: msg })
+        let { data, msg } = await $api.batchUpdateHost({ updateIds, updateFieldData })
+        Object.assign(batchResult, { visible: true, summary: msg, rows: data?.results || [] })
       } else {
         if (isRDP.value) formData.authType = 'password'
         let { authType } = formData

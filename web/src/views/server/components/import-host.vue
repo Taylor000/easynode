@@ -46,10 +46,12 @@
       </li>
     </ul>
   </el-dialog>
+  <BatchResultDialog v-model="importResult.visible" title="导入结果" :summary="importResult.summary" :rows="importResult.rows" />
 </template>
 
 <script setup>
-import { ref, computed, getCurrentInstance } from 'vue'
+import BatchResultDialog from '@/components/batch-result-dialog.vue'
+import { ref, computed, getCurrentInstance, reactive } from 'vue'
 import { parse } from 'csv-parse/browser/esm/sync'
 
 const { proxy: { $api, $message } } = getCurrentInstance()
@@ -174,13 +176,15 @@ const handleJsonFile = (event) => {
     })
 }
 
+const importResult = reactive({ visible: false, summary: '', rows: [] })
+
 async function handleImportHost(importHost) {
   // console.log('导入: ', importHost)
   try {
-    let { data: { len } } = await $api.importHost({ importHost, isEasyNodeJson: isEasyNodeJson.value })
-    $message({ type: 'success', center: true, message: `成功导入实例: ${ len }台` })
+    let { data, msg } = await $api.importHost({ importHost, isEasyNodeJson: isEasyNodeJson.value })
     emit('update-list')
     visible.value = false
+    Object.assign(importResult, { visible: true, summary: msg, rows: data.results || [] })
   } catch (error) {
     $message.error('导入失败:', error.message)
   }

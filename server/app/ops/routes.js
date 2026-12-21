@@ -10,7 +10,7 @@ import * as engine from './task-engine.js'
 import * as init from './init-wizard.js'
 import * as backup from './backup.js'
 import { closeOldPort, abandonPortChange } from './handlers/ssh-port.js'
-import { connectHost, execScript } from './ssh-exec.js'
+import { connectHost, execScript, usesTransport, openTransport } from './ssh-exec.js'
 import { RSADecryptAsync, verifyPassword } from '../utils/encrypt.js'
 import { getClientIP } from '../utils/tools.js'
 import { HostListDB, KeyDB } from '../utils/db-class.js'
@@ -167,6 +167,13 @@ function batchIds(body) {
   return ids
 }
 
+// 扫描指纹：经代理 / 跳板机的服务器走同一通道
+async function scanHost(h) {
+  if (!usesTransport(h)) return hostKeys.scanHostKey(h.host, h.port || 22)
+  const t = await openTransport(h)
+  try { return await hostKeys.scanHostKey(h.host, h.port || 22, { sock: t.sock }) } finally { t.close() }
+}
+
 // 批量扫描指纹：只获取公钥，不认证
 async function scanBatch(ctx) {
   const ids = batchIds(ctx.request.body)
@@ -175,9 +182,15 @@ async function scanBatch(ctx) {
     const base = { hostId: h._id, name: h.name, host: h.host, port: h.port || 22 }
     if (!h.host) return { ...base, error: '未填写地址' }
     try {
-      const r = await hostKeys.scanHostKey(h.host, h.port || 22)
+      const r = await scanHost(h)
       return { ...base, algo: r.algo, fingerprint: r.fingerprint, status: r.record?.status, trusted: r.record?.status === 'trusted' ? r.record.fingerprint : (r.record?.fingerprint || null) }
-    } catch (err) { return { ...base, error: err.message } }
+    } catch (err) {
+      // 经跳板机时，跳板机自身指纹未确认会导致失败：给出明确的下一步
+      if (h.proxyType === 'jumpHosts' && /HOSTKEY|指纹/.test(err.code || err.message)) {
+        return { ...base, error: `跳板机指纹未确认：先信任跳板机（${ err.message.match(/主机 (\S+) /)?.[1] || '跳板机' }）的指纹，再点「重新扫描」` }
+      }
+      return { ...base, error: err.message }
+    }
   })
 }
 
@@ -224,18 +237,22 @@ async function importFromKomari(ctx) {
   const skipped = []
   for (const uuid of uuids) {
     const n = nodes.get(uuid)
-    if (!n || n.removed) { skipped.push({ uuid, reason: '节点不存在或已删除' }); continue }
-    if (n.boundHostId) { skipped.push({ uuid, reason: '已绑定到本地服务器' }); continue }
+    if (!n || n.removed) { skipped.push({ uuid, name: n?.name || uuid, host: n?.ipv4 || n?.ipv6 || '', reason: '节点不存在或已删除' }); continue }
+    if (n.boundHostId) { skipped.push({ uuid, name: n.name || uuid, host: n.ipv4 || n.ipv6 || '', reason: '已绑定到本地服务器，未重复创建' }); continue }
     const rec = await hostListDB.insertAsync({ name: n.name || uuid, host: n.ipv4 || n.ipv6 || '', port: 22, username: 'root', authType: 'password', password: '', group, index: Date.now(), remark: '从 Komari 导入，尚未配置 SSH' })
     komari.bindHost(rec._id, uuid, actor)
-    created.push({ uuid, hostId: rec._id })
+    created.push({ uuid, hostId: rec._id, name: rec.name, host: rec.host })
   }
   if (created.length) {
     const { addItemsToOrder, ORDER_DOMAIN } = await import('../services/order-service.js')
     for (const c of created) await addItemsToOrder(ORDER_DOMAIN.HOSTS, await hostListDB.findOneAsync({ _id: c.hostId }))
   }
   audit({ actor, ip: ipOf(ctx), action: 'komari.import', meta: { created: created.length, skipped: skipped.length } })
-  return { created, skipped }
+  const results = [
+    ...created.map(c => ({ name: c.name, host: c.host, port: 22, ok: true, status: 'added', msg: c.host ? '已创建并绑定，待配置 SSH 凭据' : '已创建并绑定；节点未上报 IP，需手动填写地址' })),
+    ...skipped.map(k => ({ name: k.name, host: k.host, ok: false, status: 'duplicate', msg: k.reason }))
+  ]
+  return { created, skipped, results }
 }
 
 // ---------- 路由表 ----------
@@ -277,7 +294,7 @@ export default [
   r('post', '/hostkeys/confirm-batch', confirmBatch),
   r('post', '/hostkeys/scan', async (ctx) => {
     const h = await hostOf(ctx.request.body?.hostId)
-    return hostKeys.scanHostKey(h.host, h.port || 22)
+    return scanHost(h)
   }),
   r('post', '/hostkeys/confirm', async (ctx) => {
     const h = await hostOf(ctx.request.body?.hostId)

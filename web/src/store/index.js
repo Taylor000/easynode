@@ -51,8 +51,8 @@ const useStore = defineStore('global', {
       },
       ...(localStorage.getItem('menuSetting') ? JSON.parse(localStorage.getItem('menuSetting')) : {})
     },
-    plusInfo: {},
-    isPlusActive: false,
+    // Server Ops Center：已移除 Plus 授权体系，原 Plus 功能均为开源实现，全部开放
+    isPlusActive: true,
     aiConfig: { ui: { petEnabled: true } },
     aiConfigLoaded: false
   }),
@@ -195,11 +195,6 @@ const useStore = defineStore('global', {
         suspendTime: session.suspendTime ? dayjs(session.suspendTime).format('YYYY-MM-DD HH:mm:ss') : ''
       }))
       this.$patch({ suspendedSessions: formattedSessions })
-    },
-    async getPlusInfo() {
-      const { data: plusInfo = {} } = await $api.getPlusInfo()
-      this.$patch({ plusInfo })
-      this.$patch({ isPlusActive: Boolean(plusInfo?.active) })
     },
     async getTerminalSettings() {
       const { data: terminalSettings } = await $api.getTerminalSettings()

@@ -1,6 +1,5 @@
 <template>
   <div class="script_input_container" @click.stop>
-    <PlusLimitTip />
     <div class="left_box">
       <div class="group_list">
         <div
@@ -149,7 +148,6 @@ import { useRouter } from 'vue-router'
 import { VideoPlay, Edit, Setting, Plus, ArrowRightBold } from '@element-plus/icons-vue'
 import ScriptEdit from '@/views/scripts/components/script-edit.vue'
 import ScriptGroup from '@/views/scripts/components/script-group.vue'
-import PlusLimitTip from '@/components/common/PlusLimitTip.vue'
 
 defineProps({
   hostId: {
