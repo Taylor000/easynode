@@ -7,7 +7,7 @@ import { reportRoutes } from './komari.js'
 import { audit } from './audit.js'
 import { HostListDB } from '../utils/db-class.js'
 
-const PROBE_TIME = { hour: 8, minute: 35, tz: 'Asia/Shanghai' }
+const PROBE_TIME = { dayOfWeek: 1, hour: 8, minute: 35, tz: 'Asia/Shanghai' }
 const CONCURRENCY = 5
 const TIMEOUT_SEC = 90
 const CARRIERS = ['telecom', 'unicom', 'mobile']

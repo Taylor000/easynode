@@ -19,11 +19,12 @@ assert.deepEqual(
 assert.throws(() => parseProbeOutput(output({ telecom: route(null, false) })), /未能识别/)
 assert.throws(() => parseProbeOutput('Traceback'), /无法解析/)
 
-// 每天 08:35（北京时间）= 00:35 UTC
+// 每周一 08:35（北京时间）= 周一 00:35 UTC
 scheduleRouteProbe()
 const next = new Date(getStatus().nextAt)
 assert.equal(next.toISOString().slice(11, 16), '00:35')
-assert.ok(next.getTime() - Date.now() <= 24 * 3600 * 1000)
+assert.equal(next.getUTCDay(), 1)
+assert.ok(next.getTime() - Date.now() <= 7 * 24 * 3600 * 1000)
 
 const script = fileURLToPath(new URL('../app/ops/assets/route_probe.py', import.meta.url))
 const py = spawnSync('python3', [script, '--selftest'], { encoding: 'utf8' })

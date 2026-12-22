@@ -52,7 +52,7 @@
             </el-radio-group>
             <el-input v-model="kw" size="small" placeholder="搜索名称 / IP" clearable style="flex: 1; min-width: 120px" />
           </div>
-          <div class="muted" style="margin-bottom: 8px">三网回程线路每天 {{ probe.time }} 自动探测并写入 Komari；下次 {{ probe.nextAt ? fmtTime(probe.nextAt) : '--' }}</div>
+          <div class="muted" style="margin-bottom: 8px">三网回程线路每周一 {{ probe.time }} 自动探测并写入 Komari；下次 {{ probe.nextAt ? fmtTime(probe.nextAt) : '--' }}</div>
           <el-table :data="filtered" size="small" max-height="640" @selection-change="v => selected = v">
             <el-table-column type="selection" :selectable="r => !r.boundHostId && !r.removed" width="40" />
             <el-table-column label="名称" min-width="140">
