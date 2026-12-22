@@ -26,14 +26,30 @@ const current = computed(() => props.tabs.find(t => t.name === active.value))
 </script>
 
 <style scoped>
-.tab_shell { height: 100%; display: flex; flex-direction: column; }
+.tab_shell { height: 100%; display: flex; flex-direction: column; background: var(--ops-surface); }
 .tab_shell_tabs { flex: none; }
-.tab_shell_tabs :deep(.el-tabs__header) { margin: 0; padding: 10px 20px 0; background: var(--el-bg-color); }
+.tab_shell_tabs :deep(.el-tabs__header) {
+  margin: 0;
+  padding: 10px 26px 0;
+  background: var(--ops-surface-subtle);
+  border-bottom: 1px solid var(--ops-border-subtle);
+}
+.tab_shell_tabs :deep(.el-tabs__nav-wrap::after) { display: none; }
+.tab_shell_tabs :deep(.el-tabs__item) {
+  height: 38px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--el-text-color-secondary);
+}
+.tab_shell_tabs :deep(.el-tabs__item.is-active) {
+  color: var(--el-color-primary);
+  font-weight: 600;
+}
 .tab_shell_tabs :deep(.el-tabs__content) { display: none; }
 .tab_shell_body { flex: 1; min-height: 0; overflow: auto; }
 .tab_shell_body.fill { overflow: hidden; }
 /* 窄屏：左上角有浮动菜单按钮，标签栏让出位置 */
 @media (max-width: 968px) {
-  .tab_shell_tabs :deep(.el-tabs__header) { padding: 14px 12px 0 68px; }
+  .tab_shell_tabs :deep(.el-tabs__header) { padding: 12px 14px 0 64px; }
 }
 </style>

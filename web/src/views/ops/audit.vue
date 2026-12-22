@@ -100,5 +100,5 @@ onActivated(load)
 
 <style lang="scss" src="./ops.scss"></style>
 <style scoped>
-.code_line { font-size: 11px; color: var(--el-text-color-placeholder); font-family: ui-monospace, monospace; }
+.code_line { font-size: 11px; color: var(--el-text-color-placeholder); font-family: var(--ops-mono-font); }
 </style>

@@ -111,6 +111,7 @@ onMounted(() => {
   height: 100vh;
   display: flex;
   overflow: hidden;
+  background-color: var(--ops-canvas-bg);
 
   .main_container {
     min-width: 0;
@@ -124,10 +125,12 @@ onMounted(() => {
   .router_box {
     min-height: 0;
     flex: 1;
-    margin: 10px;
+    margin: 12px;
     overflow-y: auto;
-    border-radius: 6px;
-    background-color: #fff;
+    border: 1px solid var(--ops-border);
+    border-radius: var(--ops-radius-md);
+    background-color: var(--ops-surface);
+    box-shadow: var(--ops-shadow-sm);
   }
 }
 
@@ -141,43 +144,72 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background-color: var(--ops-surface);
 
   :deep(.el-menu) {
     width: 100%;
     min-height: 0;
     flex: 1;
-    padding-top: 8px;
+    padding: 8px;
     overflow-y: auto;
     border-right: none;
+    background: transparent;
+  }
+
+  :deep(.el-menu-item),
+  :deep(.el-sub-menu__title) {
+    height: 40px;
+    line-height: 40px;
+    border-radius: var(--ops-radius-sm);
+    margin: 2px 0;
+  }
+
+  :deep(.el-menu-item.is-active) {
+    background: var(--el-color-primary-light-9);
+    font-weight: 600;
   }
 
   .mobile_account {
     width: 100%;
     flex-shrink: 0;
     padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--el-border-color-lighter);
+    border-top: 1px solid var(--ops-border-subtle);
   }
 }
 
 @media screen and (max-width: 968px) {
+  .view_container {
+    .router_box {
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+
   .mobile_nav_button {
     position: fixed;
     z-index: 1800;
-    top: 14px;
-    left: 14px;
-    width: 42px;
-    height: 42px;
+    top: 12px;
+    left: 12px;
+    width: 40px;
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid var(--el-border-color);
-    border-radius: 12px;
-    background-color: var(--el-bg-color);
-    box-shadow: var(--el-box-shadow-light);
+    border: 1px solid var(--ops-border);
+    border-radius: 10px;
+    background-color: var(--ops-surface);
+    box-shadow: var(--ops-shadow-md);
     color: var(--el-text-color-primary);
-    font-size: 20px;
+    font-size: 19px;
     cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+
+    &:active {
+      transform: scale(0.95);
+    }
   }
 }
 </style>

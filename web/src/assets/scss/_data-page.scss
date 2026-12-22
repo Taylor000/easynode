@@ -2,22 +2,26 @@
 .data_page {
   height: 100%;
   min-width: 0;
-  padding: 0 16px 16px;
+  padding: 0 24px 20px;
   display: flex;
   flex-direction: column;
+  background: var(--ops-surface);
 }
 
 .data_page_toolbar {
-  min-height: 64px;
+  min-height: 62px;
+  padding: 10px 0;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   flex: 0 0 auto;
-  border-bottom: 1px solid var(--el-border-color-lighter);
+  border-bottom: 1px solid var(--ops-border-subtle);
 
   .toolbar_actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     margin-left: auto;
 
@@ -27,8 +31,8 @@
   }
 
   .el-button {
-    height: 36px;
-    border-radius: 8px;
+    height: 34px;
+    border-radius: var(--ops-radius-sm);
   }
 }
 
@@ -40,6 +44,7 @@
     color: var(--el-text-color-primary);
     font-size: 15px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -47,22 +52,31 @@
   min-height: 0;
   margin-top: 16px;
   overflow: hidden;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 10px;
+  border: 1px solid var(--ops-border);
+  border-radius: var(--ops-radius-md);
+  background: var(--ops-surface);
 
   .el-table {
-    --el-table-header-bg-color: var(--el-fill-color-light);
-    --el-table-row-hover-bg-color: var(--el-fill-color-light);
+    --el-table-header-bg-color: var(--ops-surface-subtle);
+    --el-table-row-hover-bg-color: var(--ops-surface-hover);
   }
 
   .el-table th.el-table__cell {
-    height: 44px;
+    height: 42px;
     color: var(--el-text-color-secondary);
+    font-size: 12px;
     font-weight: 600;
+    letter-spacing: 0.02em;
   }
 
   .el-table__inner-wrapper::before {
     display: none;
+  }
+}
+
+@media (max-width: 968px) {
+  .data_page {
+    padding: 0 12px 14px;
   }
 }
 

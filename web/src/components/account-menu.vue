@@ -46,8 +46,8 @@
 </template>
 
 <script setup>
-import { computed, getCurrentInstance, ref } from 'vue'
-import { Expand, Fold, Hide, Loading, Moon, Refresh, Sunny, SwitchButton, User, View } from '@element-plus/icons-vue'
+import { computed, getCurrentInstance } from 'vue'
+import { Expand, Fold, Moon, Sunny, SwitchButton, User } from '@element-plus/icons-vue'
 
 defineProps({
   collapsed: { type: Boolean, default: false },
@@ -108,21 +108,25 @@ async function handleLogout() {
 }
 
 .account_trigger {
-  min-height: 44px;
+  min-height: 40px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  border-radius: 8px;
+  padding: 8px 12px;
+  border-radius: var(--ops-radius-sm);
+  border: 1px solid transparent;
   cursor: pointer;
   color: var(--el-text-color-primary);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    background-color: var(--el-fill-color-light);
+    background-color: var(--ops-surface-hover);
+    border-color: var(--ops-border-subtle);
   }
 
   &.is_collapsed {
-    width: 44px;
+    width: 40px;
+    margin: 0 auto;
     justify-content: center;
     padding: 8px;
   }
@@ -133,46 +137,30 @@ async function handleLogout() {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 14px;
+    font-size: 13.5px;
+    font-weight: 500;
   }
 
   .user_icon {
-    font-size: 18px;
-  }
-
-
-
-  .discount_badge {
-    position: absolute;
-    width: 19px;
-    right: -10px;
-    top: -9px;
-    transform: rotate(18deg);
+    font-size: 17px;
   }
 }
 </style>
 
 <style lang="scss">
 .account_menu_popper {
-  min-width: 190px;
+  min-width: 196px;
+  border-radius: var(--ops-radius-md) !important;
+  border-color: var(--ops-border) !important;
+  box-shadow: var(--ops-shadow-md) !important;
 
   .account_menu_item {
-    width: 150px;
+    width: 156px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-  }
-
-  .version_badge {
-    height: 16px;
-
-    .el-badge__content.is-dot {
-      width: 9px;
-      height: 9px;
-      box-shadow: 0 0 6px rgba(245, 108, 108, 0.45);
-      transition: opacity 0.2s ease, transform 0.2s ease;
-    }
+    font-size: 13px;
   }
 
   .danger_item {

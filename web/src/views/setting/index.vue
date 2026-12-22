@@ -122,22 +122,23 @@ const handleTabChange = () => {
 <style lang="scss" scoped>
 .setting_container {
   height: 100%;
-  padding: 20px;
+  padding: 20px 22px;
   overflow: hidden;
-  background: var(--el-fill-color-light);
+  background: var(--ops-surface-subtle);
 }
 
 .setting_tabs {
   height: 100%;
 
   > :deep(.el-tabs__header.is-left) {
-    width: 148px;
-    margin-right: 24px;
+    width: 164px;
+    margin-right: 22px;
     padding: 8px;
     box-sizing: border-box;
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: 10px;
-    background: var(--el-bg-color);
+    border: 1px solid var(--ops-border);
+    border-radius: var(--ops-radius-md);
+    background: var(--ops-surface);
+    box-shadow: var(--ops-shadow-sm);
   }
 
   > :deep(.el-tabs__header.is-left .el-tabs__nav),
@@ -147,18 +148,23 @@ const handleTabChange = () => {
 
   > :deep(.el-tabs__header.is-left .el-tabs__item) {
     justify-content: flex-start;
-    height: 42px;
+    height: 40px;
     margin: 2px 0;
-    padding: 0 14px;
-    border-radius: 7px;
+    padding: 0 13px;
+    border-radius: var(--ops-radius-sm);
+    font-size: 13.5px;
+    color: var(--el-text-color-regular);
     transition: color var(--el-transition-duration-fast), background-color var(--el-transition-duration-fast);
 
     &:hover {
-      background: var(--el-fill-color-light);
+      background: var(--ops-surface-hover);
+      color: var(--el-text-color-primary);
     }
 
     &.is-active {
       background: var(--el-color-primary-light-9);
+      color: var(--el-color-primary);
+      font-weight: 600;
     }
   }
 
@@ -213,10 +219,10 @@ const handleTabChange = () => {
 .setting_content {
   min-width: 0;
   padding: 24px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 10px;
-  background: var(--el-bg-color);
-  box-shadow: var(--el-box-shadow-lighter);
+  border: 1px solid var(--ops-border);
+  border-radius: var(--ops-radius-md);
+  background: var(--ops-surface);
+  box-shadow: var(--ops-shadow-sm);
 }
 
 .setting_page.is_form .setting_content {
@@ -238,7 +244,7 @@ const handleTabChange = () => {
 
 @media (max-width: 968px) {
   .setting_container {
-    padding: 58px 10px 10px;
+    padding: 58px 12px 12px;
   }
 
   .setting_tabs.el-tabs--top {
@@ -250,9 +256,9 @@ const handleTabChange = () => {
     flex-shrink: 0;
     margin: 0 0 12px;
     padding: 4px 8px;
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: 9px;
-    background: var(--el-bg-color);
+    border: 1px solid var(--ops-border);
+    border-radius: var(--ops-radius-md);
+    background: var(--ops-surface);
   }
 
   .setting_tabs > :deep(.el-tabs__header.is-top .el-tabs__item) {

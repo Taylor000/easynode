@@ -1,46 +1,50 @@
 // 管理型弹窗统一外观：实例表单、分组管理与列表设置共用。
 .management_dialog {
-  --management-dialog-padding-x: 18px;
+  --management-dialog-padding-x: 20px;
   max-width: calc(100vw - 24px);
   padding: 0;
   overflow: hidden;
-  border-radius: 12px;
+  border: 1px solid var(--ops-border);
+  border-radius: var(--ops-radius-md);
+  box-shadow: var(--ops-shadow-md);
 
   .el-dialog__header {
-    min-height: 46px;
+    min-height: 48px;
     margin-right: 0;
     padding: 12px var(--management-dialog-padding-x);
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    background: var(--ops-surface-subtle);
+    border-bottom: 1px solid var(--ops-border-subtle);
   }
 
   .el-dialog__headerbtn {
-    top: 6px;
+    top: 7px;
     right: 10px;
     width: 34px;
     height: 34px;
-    border-radius: 7px;
+    border-radius: var(--ops-radius-sm);
 
     &:hover {
-      background: var(--el-fill-color-light);
+      background: var(--ops-surface-hover);
     }
   }
 
   .el-dialog__body {
-    padding: 14px var(--management-dialog-padding-x);
+    padding: 16px var(--management-dialog-padding-x);
   }
 
   .el-dialog__footer {
-    padding: 10px var(--management-dialog-padding-x);
-    border-top: 1px solid var(--el-border-color-lighter);
+    padding: 12px var(--management-dialog-padding-x);
+    background: var(--ops-surface-subtle);
+    border-top: 1px solid var(--ops-border-subtle);
   }
 
   .el-dialog__footer .el-button {
     min-width: 76px;
     height: 36px;
-    border-radius: 8px;
+    border-radius: var(--ops-radius-sm);
   }
 }
 

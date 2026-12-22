@@ -1,10 +1,45 @@
 :root {
-  --el-font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+  --el-font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  --ops-mono-font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 表面与层级令牌（浅色） */
+  --ops-canvas-bg: #f1f5f9;
+  --ops-surface: #ffffff;
+  --ops-surface-subtle: #f8fafc;
+  --ops-surface-hover: #f1f5f9;
+  --ops-border: #e2e8f0;
+  --ops-border-subtle: #edf2f7;
+  --ops-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --ops-shadow-md: 0 4px 16px -2px rgba(15, 23, 42, 0.07), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+  --ops-radius-sm: 8px;
+  --ops-radius-md: 12px;
+  --ops-radius-lg: 16px;
+
+  /* 品牌与强调色微调 */
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #60a5fa;
+  --el-color-primary-light-5: #93c5fd;
+  --el-color-primary-light-7: #bfdbfe;
+  --el-color-primary-light-8: #dbeafe;
+  --el-color-primary-light-9: #eff6ff;
+  --el-color-primary-dark-2: #1d4ed8;
+  --el-border-radius-base: 8px;
+  --el-border-color-lighter: var(--ops-border-subtle);
+  --el-border-color-light: var(--ops-border);
 }
 
 html {
-  font-size: 15px;
+  font-size: 14px;
   font-family: var(--el-font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html,
@@ -12,54 +47,46 @@ body,
 div,
 ul,
 section,
+main,
+pre,
 textarea {
-  box-sizing: border-box;
-
-  // 滚动条整体部分
   &::-webkit-scrollbar {
-    width: 0px; // 暂且隐藏滚动条
+    width: 6px;
     height: 6px;
   }
 
-  // 底层轨道
-  // &::-webkit-scrollbar-track {
-  //   background-color: #ffffff;
-  //   border-radius: 3px;
-  // }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-  // 滚动滑块
   &::-webkit-scrollbar-thumb {
-    background-color: #0003;
-    border-radius: 10px;
-    transition: all .2s ease-in-out;
+    background-color: rgba(100, 116, 139, 0.28);
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
   }
 
   &::-webkit-scrollbar-thumb:hover {
-    cursor: pointer;
-    background-color: #0000004d;
-  }
-
-  &::-webkit-scrollbar-track {
-    border-radius: 10px;
+    background-color: rgba(100, 116, 139, 0.48);
   }
 }
 
 ::view-transition-new(root),
 ::view-transition-old(root) {
-  /* 关闭默认动画，否则影响自定义动画的执行 */
   animation: none;
 }
 
-// 全局背景
 body {
-  background-color: #E7EBF4;
-  background-image: url(https://gw.alipayobjects.com/zos/rmsportal/TVYTbAXWheQpRcWDaDMu.svg);
-  background-repeat: no-repeat;
-  background-position: center 110px;
-  background-size: 58%;
+  margin: 0;
+  background-color: var(--ops-canvas-bg);
+  color: var(--el-text-color-primary);
+  font-family: var(--el-font-family);
 }
 
 .link {
   color: var(--el-color-primary);
   cursor: pointer;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

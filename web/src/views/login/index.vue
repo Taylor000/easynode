@@ -1,9 +1,10 @@
 <template>
   <div class="login_container">
     <div class="login_box">
-      <div>
+      <div class="login_brand">
+        <div class="login_logo">SO</div>
         <h2>Server Ops Center</h2>
-        <div class="ops_sub">基于 EasyNode {{ version }}</div>
+        <div class="ops_sub">多服务器集中运维工作台 · EasyNode {{ version }}</div>
       </div>
       <div v-if="notKey">
         <el-alert title="Error: 用于加密的公钥获取失败，请尝试重新启动或部署服务" type="error" show-icon />
@@ -171,49 +172,88 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
-.ops_sub {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-
 .login_container {
-  // min-height: 600px;
-  height: 100vh;
+  min-height: 100vh;
   width: 100vw;
   overflow-y: auto;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: rgba(171, 181, 196, 0.3); // #f0f2f5;
-  padding-top: 1px;
+  padding: 24px 16px;
+  background-color: var(--ops-canvas-bg);
+  background-image:
+    radial-gradient(at 20% 15%, rgba(37, 99, 235, 0.1) 0px, transparent 50%),
+    radial-gradient(at 85% 85%, rgba(79, 70, 229, 0.08) 0px, transparent 50%);
 
   .login_box {
-    margin-top: -80px;
-    width: 450px;
-    min-height: 250px;
-    padding: 20px;
-    border-radius: 6px;
-    background-color: #ffffff;
+    width: min(420px, 100%);
+    padding: 32px 30px 28px;
+    border-radius: var(--ops-radius-lg);
+    border: 1px solid var(--ops-border);
+    background-color: var(--ops-surface);
+    box-shadow: var(--ops-shadow-md);
+
+    .login_brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .login_logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      margin-bottom: 14px;
+    }
 
     h2 {
-      text-align: center;
-      margin: 25px;
-      color: #409eff;
-      font-size: 25px;
-      background: linear-gradient(to right, #ffc021, #e4d1a1);
-      background-clip: text;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      font-weight: 600;
+      margin: 0;
+      font-size: 21px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--el-text-color-primary);
+    }
+
+    .ops_sub {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--el-text-color-secondary);
+    }
+
+    :deep(.el-form-item__label) {
+      font-weight: 500;
+      font-size: 13px;
+      color: var(--el-text-color-regular);
+    }
+
+    :deep(.el-input__wrapper) {
+      min-height: 40px;
+      border-radius: var(--ops-radius-sm);
     }
 
     .footer_btns {
+      margin-top: 20px;
       display: flex;
       justify-content: center;
       align-items: center;
+
       .login_btn {
-        width: 88px;
+        width: 100%;
+        height: 40px;
+        font-size: 14px;
+        font-weight: 600;
+        border-radius: var(--ops-radius-sm);
       }
     }
   }

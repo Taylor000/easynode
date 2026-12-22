@@ -85,10 +85,27 @@ async function submit() {
 </script>
 
 <style scoped>
-.cp_wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--el-bg-color-page); padding: 20px; }
-.cp_card { width: min(440px, 100%); }
-.cp_title { font-size: 18px; font-weight: 600; }
-.cp_sub { margin-top: 6px; font-size: 13px; color: var(--el-text-color-secondary); }
-.cp_back { margin-top: 12px; text-align: center; }
-.cp_notice { margin-top: 16px; font-size: 12px; color: var(--el-text-color-placeholder); }
+.cp_wrap {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background-color: var(--ops-canvas-bg);
+  background-image:
+    radial-gradient(at 20% 15%, rgba(37, 99, 235, 0.1) 0px, transparent 50%),
+    radial-gradient(at 85% 85%, rgba(79, 70, 229, 0.08) 0px, transparent 50%);
+}
+.cp_card {
+  width: min(440px, 100%);
+  border-radius: var(--ops-radius-lg);
+  border: 1px solid var(--ops-border);
+  background: var(--ops-surface);
+  box-shadow: var(--ops-shadow-md);
+}
+.cp_title { font-size: 19px; font-weight: 650; color: var(--el-text-color-primary); }
+.cp_sub { margin-top: 6px; font-size: 13px; color: var(--el-text-color-secondary); line-height: 1.5; }
+.cp_back { margin-top: 14px; text-align: center; }
+.cp_notice { margin-top: 18px; font-size: 12px; color: var(--el-text-color-placeholder); }
 </style>
