@@ -8,7 +8,8 @@ COPY ./web/package.json ./
 COPY yarn.lock ./
 RUN yarn install --frozen-lockfile --network-timeout 300000
 COPY ./web .
-RUN yarn build
+ARG BASE_PATH=/admin
+RUN BASE_PATH="$BASE_PATH" yarn build
 
 FROM ${NODE_IMAGE} AS builder_server
 WORKDIR /build/server
@@ -24,7 +25,8 @@ RUN apk add --no-cache tini
 WORKDIR /easynode
 COPY --from=builder_server --chown=10013:10013 /build/server .
 COPY LICENSE ./LICENSE
-ENV NODE_ENV=production HOST=0.0.0.0 HTTP_PORT=8082 ENABLE_HTTPS=0 BASE_PATH=/admin NODE_OPTIONS=--no-warnings=ExperimentalWarning
+ARG BASE_PATH=/admin
+ENV NODE_ENV=production HOST=0.0.0.0 HTTP_PORT=8082 ENABLE_HTTPS=0 BASE_PATH=$BASE_PATH NODE_OPTIONS=--no-warnings=ExperimentalWarning
 USER 10013:10013
 EXPOSE 8082
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

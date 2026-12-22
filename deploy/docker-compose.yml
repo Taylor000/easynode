@@ -12,7 +12,7 @@ services:
     environment:
       HTTP_PORT: 8082
       ENABLE_HTTPS: 0
-      BASE_PATH: /admin
+      BASE_PATH: ${BASE_PATH:-/admin}   # 须与构建镜像时一致，见 scripts/build-image.sh
       MASTER_KEY_FILE: /run/secrets/master_key
       BACKUP_KEY_FILE: /run/secrets/backup_key
       INIT_ADMIN_PASSWORD_FILE: /run/secrets/initial_admin_password

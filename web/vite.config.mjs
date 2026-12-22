@@ -10,8 +10,8 @@ import { codeInspectorPlugin } from 'code-inspector-plugin'
 
 const serviceURI = 'http://localhost:8082/'
 // const serviceURI = 'https://localhost:8092/'
-// Server Ops Center: 后台挂载在 /admin 子路径下
-const basePath = '/admin'
+// Server Ops Center: 后台子路径，构建时由 BASE_PATH 指定（须与服务端 BASE_PATH 一致），默认 /admin
+const basePath = (process.env.BASE_PATH || '/admin').replace(/\/+$/, '')
 const serviceApiPrefix = basePath + '/api/v1'
 const sftpCachePrefix = basePath + '/sftp-cache'
 
