@@ -63,13 +63,14 @@ const ACTIONS = {
   'ssh_port.completed': 'SSH 端口变更完成', 'ssh_port.dual_active': 'SSH 新旧端口并存', 'ssh_port.rollback': 'SSH 端口回滚', 'ssh_port.abandon': '放弃端口变更', 'ssh.root_password': '修改 root 密码',
   'init.detect': '初始化：环境检测', 'init.plan': '初始化：生成计划', 'init.start': '初始化：开始', 'init.resume': '初始化：继续', 'init.completed': '初始化完成', 'init.failed': '初始化失败',
   'komari.config.save': '修改 Komari 配置', 'komari.import': '从 Komari 导入', 'komari.bind': '绑定 Komari 节点', 'komari.unbind': '解除 Komari 绑定',
-  'komari.ignore': '忽略未导入节点', 'komari.unignore': '取消忽略节点', 'komari.agent_install': '安装 Komari Agent'
+  'komari.ignore': '忽略未导入节点', 'komari.unignore': '取消忽略节点', 'komari.agent_install': '安装 Komari Agent',
+  'komari.route_probe': '三网线路探测'
 }
 const ACTION_GROUPS = [
   { label: '账户与安全', items: ['auth.login', 'auth.reauth', 'auth.update_account', 'auth.reset_admin_password', 'mfa.enable', 'security.ip_allowlist', 'settings.update', 'audit.export', 'backup.create'] },
   { label: '服务器与凭据', items: ['host.remove', 'host.batch_update', 'host.batch_update_auth', 'credential.add', 'credential.update', 'credential.remove', 'proxy.add', 'proxy.update', 'proxy.remove', 'server.ssh_test', 'server.ssh_test_batch', 'hostkey.confirm', 'hostkey.confirm_batch', 'hostkey.mismatch'] },
   { label: '任务与模板', items: ['task.create', 'task.finish', 'task.cancel', 'task.retry', 'template.create', 'template.update', 'template.update_builtin', 'template.delete', 'ssh_port.completed', 'ssh_port.rollback', 'ssh.root_password', 'init.start', 'init.completed', 'init.failed'] },
-  { label: 'Komari 与通知', items: ['komari.config.save', 'komari.import', 'komari.bind', 'komari.unbind', 'komari.ignore', 'komari.agent_install', 'notify.config_update'] }
+  { label: 'Komari 与通知', items: ['komari.config.save', 'komari.import', 'komari.bind', 'komari.unbind', 'komari.ignore', 'komari.agent_install', 'komari.route_probe', 'notify.config_update'] }
 ]
 const RESULT = { ok: '成功', failed: '失败', success: '成功', partial: '部分失败', cancelled: '已取消', unknown: '未知', verify_failed: '验证失败' }
 const actionLabel = (a) => ACTIONS[a] || a

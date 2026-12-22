@@ -9,6 +9,7 @@ import * as templates from './templates.js'
 import * as engine from './task-engine.js'
 import * as init from './init-wizard.js'
 import * as backup from './backup.js'
+import * as routeProbe from './route-probe.js'
 import { closeOldPort, abandonPortChange } from './handlers/ssh-port.js'
 import { connectHost, execScript, usesTransport, openTransport } from './ssh-exec.js'
 import { RSADecryptAsync, verifyPassword } from '../utils/encrypt.js'
@@ -284,6 +285,12 @@ export default [
   r('get', '/komari/sync-logs', () => all('SELECT * FROM sync_logs ORDER BY id DESC LIMIT 50')),
   r('post', '/komari/import', importFromKomari),
   r('post', '/komari/ignore', async (ctx) => { const { uuids, ignored = true } = ctx.request.body || {}; if (!Array.isArray(uuids) || !uuids.length) throw httpError(400, '请选择节点'); return komari.setIgnored(uuids, Boolean(ignored), await actorOf()) }),
+  r('get', '/komari/route-probe', () => routeProbe.getStatus()),
+  r('post', '/komari/route-probe', async (ctx) => {
+    const { hostIds = null } = ctx.request.body || {}
+    if (hostIds !== null && (!Array.isArray(hostIds) || !hostIds.length)) throw httpError(400, '请选择服务器')
+    return routeProbe.startProbe({ hostIds, actor: await actorOf(), ip: ipOf(ctx) })
+  }),
   r('post', '/komari/bind', async (ctx) => { const { hostId, uuid } = ctx.request.body || {}; await hostOf(hostId); komari.bindHost(hostId, uuid, await actorOf()); return true }),
   r('post', '/komari/unbind', async (ctx) => { const { hostId } = ctx.request.body || {}; komari.unbindHost(hostId, await actorOf()); return true }),
 

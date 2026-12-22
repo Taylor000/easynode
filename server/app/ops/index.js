@@ -9,6 +9,7 @@ import { rootPasswordHandler } from './handlers/root-password.js'
 import { komariAgentInstallHandler } from './handlers/komari-agent.js'
 import * as komari from './komari.js'
 import { createBackup } from './backup.js'
+import { scheduleRouteProbe } from './route-probe.js'
 
 function pruneLogs() {
   const days = Number(getSetting('logs.retentionDays')) || 30
@@ -43,6 +44,7 @@ export async function initOps() {
   schedule.scheduleJob('0 30 3 * * *', () => {
     try { createBackup('system') } catch (err) { logger.error('自动备份失败:', err.message) }
   })
+  scheduleRouteProbe()
   pruneLogs()
   logger.info('Server Ops Center 模块已启动')
 }

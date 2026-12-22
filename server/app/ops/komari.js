@@ -171,6 +171,11 @@ export async function removeNode(uuid) {
   return request(`/api/admin/client/${ encodeURIComponent(uuid) }/remove`, { method: 'POST' })
 }
 
+// 写入自动探测的三网线路；未包含的运营商保留 Komari 中的上次结果，手动指定的线路不受影响
+export async function reportRoutes(uuid, routes) {
+  return request(`/api/admin/client/${ encodeURIComponent(uuid) }/route`, { method: 'POST', body: { routes } })
+}
+
 export const submitTask = async () => { throw new NotSupportedError('命令下发') }
 export const queryTask = async () => { throw new NotSupportedError('任务查询') }
 export const cancelTask = async () => { throw new NotSupportedError('取消任务') }

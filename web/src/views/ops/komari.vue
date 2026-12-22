@@ -37,6 +37,7 @@
             <div class="nodes_head">
             <span>节点（{{ nodes.length }}）</span>
             <span class="nodes_actions">
+              <el-button size="small" :loading="probe.running" @click="probeRoutes(null)">{{ probe.running ? `探测中 ${ probe.done }/${ probe.total }` : '探测全部线路' }}</el-button>
               <el-button size="small" :disabled="!selected.length" @click="setIgnored(false)">取消忽略</el-button>
               <el-button size="small" :disabled="!selected.length" @click="setIgnored(true)">忽略所选</el-button>
               <el-button size="small" type="primary" :disabled="!selected.length" @click="importSel">导入为本地服务器（{{ selected.length }}）</el-button>
@@ -51,6 +52,7 @@
             </el-radio-group>
             <el-input v-model="kw" size="small" placeholder="搜索名称 / IP" clearable style="flex: 1; min-width: 120px" />
           </div>
+          <div class="muted" style="margin-bottom: 8px">三网回程线路每天 {{ probe.time }} 自动探测并写入 Komari；下次 {{ probe.nextAt ? fmtTime(probe.nextAt) : '--' }}</div>
           <el-table :data="filtered" size="small" max-height="640" @selection-change="v => selected = v">
             <el-table-column type="selection" :selectable="r => !r.boundHostId && !r.removed" width="40" />
             <el-table-column label="名称" min-width="140">
@@ -61,6 +63,18 @@
             </el-table-column>
             <el-table-column label="系统" min-width="100"><template #default="{ row }">{{ row.os }} {{ row.arch }}</template></el-table-column>
             <el-table-column prop="version" label="Agent" width="80" />
+            <el-table-column label="回程线路" min-width="108">
+              <template #default="{ row }">
+                <template v-if="row.boundHostId">
+                  <div v-if="probeOf(row)?.routes">
+                    <div v-for="(name, key) in CARRIERS" :key="key" class="muted">{{ name }} {{ probeOf(row).routes[key] || '未识别' }}</div>
+                  </div>
+                  <div v-if="probeOf(row) && !probeOf(row).ok" class="route_error">{{ probeOf(row).error }}</div>
+                  <div class="muted">{{ probeOf(row) ? fmtAgo(probeOf(row).checkedAt) : '未探测' }} <el-button link type="primary" size="small" :disabled="probe.running" @click="probeRoutes([row.boundHostId])">探测</el-button></div>
+                </template>
+                <span v-else class="muted">—</span>
+              </template>
+            </el-table-column>
             <el-table-column label="导入" width="90">
               <template #default="{ row }">
                 <el-tag v-if="row.boundHostId" size="small" type="success">已导入</el-tag>
@@ -80,13 +94,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onActivated, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onActivated, onDeactivated, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import $api from '@/api'
 import PageHeader from './components/page-header.vue'
 import BatchResultDialog from '@/components/batch-result-dialog.vue'
-import { fmtTime } from './common.js'
+import { fmtTime, fmtAgo } from './common.js'
 
 const cfg = ref({})
 const form = reactive({ baseUrl: '', apiKey: '', syncIntervalMin: 5 })
@@ -113,7 +127,27 @@ async function setIgnored(ignored) {
   load()
 }
 
+const CARRIERS = { telecom: '电信', unicom: '联通', mobile: '移动' }
+const probe = ref({ running: false, done: 0, total: 0, results: {} })
+const probeOf = row => probe.value.results[row.boundHostId]
+let probeTimer = null
+const stopProbeTimer = () => { clearTimeout(probeTimer); probeTimer = null }
+async function loadProbe() {
+  stopProbeTimer()
+  const { data } = await $api.opsGet('/komari/route-probe')
+  probe.value = data
+  if (data.running) probeTimer = setTimeout(() => loadProbe().catch(() => {}), 3000)
+}
+async function probeRoutes(hostIds) {
+  const { data } = await $api.opsPost('/komari/route-probe', hostIds ? { hostIds } : {})
+  ElMessage.success(`已开始探测 ${ data.total } 台服务器`)
+  loadProbe()
+}
+onDeactivated(stopProbeTimer)
+onBeforeUnmount(stopProbeTimer)
+
 async function load() {
+  loadProbe().catch(() => {})
   const [c, n, l] = await Promise.all([$api.opsGet('/komari/config'), $api.opsGet('/komari/nodes'), $api.opsGet('/komari/sync-logs')])
   cfg.value = c.data
   Object.assign(form, { baseUrl: c.data.baseUrl || '', apiKey: '', syncIntervalMin: c.data.syncIntervalMin || 5 })
@@ -146,6 +180,7 @@ onActivated(load)
 <style lang="scss" src="./ops.scss"></style>
 
 <style scoped>
+.route_error { color: var(--el-color-danger); font-size: 12px; line-height: 1.4; }
 .nodes_head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .nodes_actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .nodes_actions .el-button + .el-button { margin-left: 0; }

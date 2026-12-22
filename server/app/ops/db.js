@@ -6,7 +6,7 @@ import fs from 'node:fs'
 
 const DB_FILE = process.env.OPS_DB_FILE || path.join(process.cwd(), 'app/db/ops.sqlite')
 
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 const MIGRATIONS = {
   1: `
   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -156,6 +156,15 @@ const MIGRATIONS = {
   // v2：Komari 节点「忽略」标记（不提醒导入）
   2: `
   ALTER TABLE komari_nodes ADD COLUMN ignored INTEGER NOT NULL DEFAULT 0;
+  `,
+  // v3：三网回程线路探测结果；失败时保留上次成功的 routes
+  3: `
+  CREATE TABLE IF NOT EXISTS route_probes (
+    host_id TEXT PRIMARY KEY,
+    ok INTEGER NOT NULL, error TEXT,
+    routes TEXT, detail TEXT,
+    checked_at INTEGER NOT NULL, success_at INTEGER
+  );
   `
 }
 

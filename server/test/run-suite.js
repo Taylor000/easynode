@@ -20,6 +20,7 @@ const suites = {
     'test-sftp-favorites.js',
     'test-rsync-command.js',
     'test-cookie-config.js',
+    'test-route-probe.js',
     'test-rest-api-auth.js',
     'test-ws-comprehensive.js'
   ],
